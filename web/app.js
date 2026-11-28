@@ -1,4 +1,5 @@
 const $ = (id) => document.getElementById(id);
+let activeVisionDataset = null;
 async function refreshLibrary() {
   const host = $("library-list");
   try {
@@ -52,6 +53,9 @@ async function refreshLibrary() {
             $("predict-result").textContent = isVision
               ? "Loaded CNN image classifier. Choose an image below to classify it."
               : "Loaded " + item.name + ". Enter an input and run a prediction.";
+          } else if (record.task === "image_classification") {
+            activeVisionDataset = {images: record.inputs, labels: record.targets, image_size: record.image_size};
+            $("vision-results").textContent = "Loaded " + record.rows + " images across " + record.classes.join(", ") + ". Train the CNN when ready.";
           } else if (record.task === "regression") {
             $("regression-csv").value = ["x1,x2,target", ...record.inputs.map((x, i) => [...x, record.targets[i][0]].join(","))].join("\n");
           } else if (record.task === "multiclass") {
@@ -1017,28 +1021,35 @@ function visionClassName(file) {
   return file.name.includes("_") ? file.name.split("_")[0] : "";
 }
 
+async function collectVisionFolder(files, host) {
+  if (files.length < 15 || files.length > 500) {
+    throw new Error("Choose a folder containing 15 to 500 images, organized into class subfolders.");
+  }
+  const images = [], labels = [];
+  for (let index = 0; index < files.length; index++) {
+    const file = files[index];
+    if (!file.type.startsWith("image/")) continue;
+    const label = visionClassName(file);
+    if (!label) throw new Error("Put each category's images in its own subfolder.");
+    images.push(await imageToGrayscalePixels(file));
+    labels.push(label);
+    if (index % 10 === 0) host.textContent = "Preparing image " + (index + 1) + " of " + files.length + "…";
+  }
+  return {images, labels, image_size: 28};
+}
+
 $("vision-train").addEventListener("click", async () => {
   const button = $("vision-train"), host = $("vision-results");
   const files = Array.from($("vision-files").files || []);
   button.disabled = true;
   host.textContent = "Preparing image dataset…";
   try {
-    if (files.length < 15 || files.length > 500) {
-      throw new Error("Choose a folder containing 15 to 500 images, organized into class subfolders.");
-    }
-    const images = [], labels = [];
-    for (let index = 0; index < files.length; index++) {
-      const file = files[index];
-      if (!file.type.startsWith("image/")) continue;
-      const label = visionClassName(file);
-      if (!label) throw new Error("Put each category's images in its own subfolder.");
-      images.push(await imageToGrayscalePixels(file));
-      labels.push(label);
-      if (index % 10 === 0) host.textContent = "Preparing image " + (index + 1) + " of " + files.length + "…";
-    }
+    if (files.length) activeVisionDataset = await collectVisionFolder(files, host);
+    if (!activeVisionDataset) throw new Error("Choose an image folder or load a saved image dataset first.");
+    const {images, labels, image_size} = activeVisionDataset;
     const response = await fetch("/api/train-image", {
       method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({images, labels, image_size: 28,
+      body: JSON.stringify({images, labels, image_size,
         epochs: Number($("vision-epochs").value),
         batch_size: Number($("vision-batch").value),
         learning_rate: Number($("vision-rate").value)})

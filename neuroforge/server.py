@@ -95,6 +95,12 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
         if route == "/api/train-regression":
             self._train_regression()
             return
+        if route == "/api/train-image":
+            self._train_image()
+            return
+        if route == "/api/predict-image":
+            self._predict_image()
+            return
         if route.startswith("/api/library/"):
             self._library_save(route)
             return
@@ -463,6 +469,35 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 "architecture": model.layer_sizes, "history": history[::stride],
                 "loss": history[-1], "evaluation": evaluation,
                 "split_sizes": {name: len(partitions[name][0]) for name in partitions}})
+        except (ValueError, TypeError, json.JSONDecodeError) as error:
+            self._json(400, {"error": str(error)})
+
+
+    def _train_image(self) -> None:
+        """Train the optional residual CNN image classifier."""
+        try:
+            from .vision import train_cnn
+            payload = self._read_json(maximum=16 * 1024 * 1024)
+            result = train_cnn(payload.get("images"), payload.get("labels"),
+                image_size=int(payload.get("image_size", 28)),
+                epochs=int(payload.get("epochs", 12)),
+                batch_size=int(payload.get("batch_size", 16)),
+                learning_rate=float(payload.get("learning_rate", 0.001)))
+            self._json(200, result)
+        except RuntimeError as error:
+            self._json(501, {"error": str(error)})
+        except (ValueError, TypeError, json.JSONDecodeError) as error:
+            self._json(400, {"error": str(error)})
+
+    def _predict_image(self) -> None:
+        """Run image inference with a serialized residual CNN."""
+        try:
+            from .vision import predict_cnn
+            payload = self._read_json(maximum=8 * 1024 * 1024)
+            result = predict_cnn(payload.get("model"), payload.get("pixels"))
+            self._json(200, result)
+        except RuntimeError as error:
+            self._json(501, {"error": str(error)})
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})
 

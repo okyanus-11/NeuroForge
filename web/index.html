@@ -163,7 +163,13 @@
 
         <section class="panel multiclass-panel">
           <div class="panel-heading"><span class="step">09</span><h2>Multi-class classification</h2><span class="pill">THREE CLASSES</span></div>
-          <p class="hint">Unlike the first trainer, this model can choose between three categories instead of just yes/no. It learns from three groups of example points.</p>
+          <p class="hint">Unlike the first trainer, this model can choose between three or more categories instead of just yes/no. Use the built-in example or paste a CSV with x1,x2,class columns.</p>
+          <label for="multi-dataset">Dataset</label>
+          <select id="multi-dataset"><option value="three_class">Generated three-class example</option><option value="custom">Custom multi-class CSV</option></select>
+          <div id="multi-custom" hidden>
+            <label for="multi-csv">CSV data <span class="label-note">x1,x2,class (integer labels 0–9)</span></label>
+            <textarea id="multi-csv" rows="6" spellcheck="false" placeholder="x1,x2,class&#10;0.1,0.2,0&#10;0.8,0.2,1&#10;0.5,0.8,2"></textarea>
+          </div>
           <div class="field-row">
             <div><label for="multi-epochs">Training epochs</label><input id="multi-epochs" type="number" min="1" max="20000" value="800"></div>
             <div><label for="multi-layers">Hidden layers</label><input id="multi-layers" type="text" value="8,6"></div>

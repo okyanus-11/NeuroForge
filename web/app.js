@@ -32,10 +32,10 @@ async function refreshLibrary() {
             activeModel = record.model;
             $("predict").disabled = false;
             const isMulti = activeModel.format === "neuroforge-multiclass";
-            $("inspect").disabled = isMulti;
-            $("animate").disabled = isMulti;
-            $("backprop-run").disabled = isMulti;
-            $("boundary-run").disabled = isMulti;
+            $("inspect").disabled = isMulti || isVision;
+            $("animate").disabled = isMulti || isVision;
+            $("backprop-run").disabled = isMulti || isVision;
+            $("boundary-run").disabled = isMulti || isVision;
             $("save-model").disabled = false;
             $("export").disabled = false;
             $("export").onclick = () => {
@@ -46,8 +46,10 @@ async function refreshLibrary() {
               URL.revokeObjectURL(url);
             };
             if (isMulti) $("predict-input").value = "0.5,0.5";
-            drawNetwork({architecture: activeModel.layer_sizes, weights: activeModel.weights});
-            $("predict-result").textContent = "Loaded " + item.name + ". Enter an input and run a prediction.";
+            if (!isVision) drawNetwork({architecture: activeModel.layer_sizes, weights: activeModel.weights});
+            $("predict-result").textContent = isVision
+              ? "Loaded CNN image classifier. Choose an image below to classify it."
+              : "Loaded " + item.name + ". Enter an input and run a prediction.";
           } else {
             $("dataset").value = "custom";
             $("custom-dataset").hidden = false;
@@ -914,4 +916,104 @@ $("regression-train").addEventListener("click", async () => {
     $("message").textContent = "Regression training complete. This model predicts continuous values.";
   } catch (error) { host.textContent = error.message; }
   finally { button.disabled = false; }
+});
+
+
+async function imageToGrayscalePixels(file, size = 28) {
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  canvas.width = size; canvas.height = size;
+  const context = canvas.getContext("2d", {willReadFrequently: true});
+  context.drawImage(bitmap, 0, 0, size, size);
+  bitmap.close?.();
+  const rgba = context.getImageData(0, 0, size, size).data;
+  const pixels = [];
+  for (let i = 0; i < rgba.length; i += 4) {
+    pixels.push((0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]) / 255);
+  }
+  return pixels;
+}
+
+function visionClassName(file) {
+  const parts = (file.webkitRelativePath || "").split("/").filter(Boolean);
+  if (parts.length >= 3) return parts[1];
+  return file.name.includes("_") ? file.name.split("_")[0] : "";
+}
+
+$("vision-train").addEventListener("click", async () => {
+  const button = $("vision-train"), host = $("vision-results");
+  const files = Array.from($("vision-files").files || []);
+  button.disabled = true;
+  host.textContent = "Preparing image dataset…";
+  try {
+    if (files.length < 15 || files.length > 500) {
+      throw new Error("Choose a folder containing 15 to 500 images, organized into class subfolders.");
+    }
+    const images = [], labels = [];
+    for (let index = 0; index < files.length; index++) {
+      const file = files[index];
+      if (!file.type.startsWith("image/")) continue;
+      const label = visionClassName(file);
+      if (!label) throw new Error("Put each category's images in its own subfolder.");
+      images.push(await imageToGrayscalePixels(file));
+      labels.push(label);
+      if (index % 10 === 0) host.textContent = "Preparing image " + (index + 1) + " of " + files.length + "…";
+    }
+    const response = await fetch("/api/train-image", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({images, labels, image_size: 28,
+        epochs: Number($("vision-epochs").value),
+        batch_size: Number($("vision-batch").value),
+        learning_rate: Number($("vision-rate").value)})
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Image training failed");
+    activeModel = result.model;
+    $("save-model").disabled = false;
+    $("predict").disabled = true;
+    $("vision-predict").disabled = false;
+    $("export").disabled = false;
+    $("export").onclick = () => {
+      const blob = new Blob([JSON.stringify(activeModel)], {type: "application/json"});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = "neuroforge-cnn-model.json"; link.click();
+      URL.revokeObjectURL(url);
+    };
+    host.replaceChildren();
+    const summary = document.createElement("p");
+    summary.textContent = "Training complete · device: " + result.device +
+      " · architecture: " + result.architecture;
+    host.appendChild(summary);
+    for (const name of ["train", "validation", "test"]) {
+      const score = result.evaluation[name];
+      const line = document.createElement("p");
+      line.textContent = name.toUpperCase() + " accuracy: " +
+        (score.accuracy * 100).toFixed(1) + "% · " + score.sample_count + " images";
+      host.appendChild(line);
+    }
+    $("vision-predict-result").textContent = "CNN is ready. Choose an image to test it.";
+    $("message").textContent = "Image classifier trained using " + result.device + ".";
+  } catch (error) { host.textContent = error.message; }
+  finally { button.disabled = false; }
+});
+
+$("vision-predict").addEventListener("click", async () => {
+  const file = $("vision-predict-file").files?.[0];
+  if (!file || activeModel?.format !== "neuroforge-cnn") return;
+  const host = $("vision-predict-result");
+  host.textContent = "Classifying image…";
+  try {
+    const pixels = await imageToGrayscalePixels(file, activeModel.image_size);
+    const response = await fetch("/api/predict-image", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({model: activeModel, pixels})
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Image prediction failed");
+    host.textContent = "Predicted: " + result.predicted_class + " · " +
+      Object.entries(result.probabilities).map(([name, value]) =>
+        name + " " + (value * 100).toFixed(1) + "%").join(" · ") +
+      " · device: " + result.device;
+  } catch (error) { host.textContent = error.message; }
 });

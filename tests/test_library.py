@@ -2,6 +2,7 @@ import unittest
 
 from neuroforge import library
 from neuroforge.network import NeuralNetwork
+from neuroforge.multiclass import MultiClassNetwork
 
 
 class LibraryTests(unittest.TestCase):
@@ -30,6 +31,18 @@ class LibraryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             library.load_item("models", "../../README")
 
+
+
+    def test_multiclass_model_can_be_saved_and_loaded(self):
+        model = MultiClassNetwork([2, 4, 3], seed=8)
+        model.class_labels = [1, 4, 8]
+        saved = library.save_model("Three class model", model.to_dict())
+        try:
+            restored = MultiClassNetwork.from_dict(
+                library.load_item("models", saved["id"])["model"])
+            self.assertEqual(restored.class_labels, [1, 4, 8])
+        finally:
+            library.delete_item("models", saved["id"])
 
 if __name__ == "__main__":
     unittest.main()

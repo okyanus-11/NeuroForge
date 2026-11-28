@@ -30,8 +30,10 @@ async function refreshLibrary() {
           if (!result.ok) { host.textContent = record.error; return; }
           if (kind === "models") {
             activeModel = record.model;
-            $("predict").disabled = false;
             const isMulti = activeModel.format === "neuroforge-multiclass";
+            const isVision = activeModel.format === "neuroforge-cnn";
+            $("predict").disabled = isVision;
+            $("vision-predict").disabled = !isVision;
             $("inspect").disabled = isMulti || isVision;
             $("animate").disabled = isMulti || isVision;
             $("backprop-run").disabled = isMulti || isVision;

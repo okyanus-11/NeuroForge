@@ -129,6 +129,7 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 "dataset": dataset_name,
                 "architecture": network.layer_sizes,
                 "predictions": predictions,
+                "inputs": inputs,
                 "targets": [row[0] for row in targets],
                 "loss": history[-1],
                 "history": history[::stride],

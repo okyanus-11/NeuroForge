@@ -10,7 +10,7 @@ from pathlib import Path
 from .datasets import validate_binary_dataset
 from .network import NeuralNetwork
 from .multiclass import MultiClassNetwork
-from .vision import validate_vision_model
+from .vision import validate_vision_model, validate_image_dataset
 from .regression import validate_regression_dataset
 from .datasets import validate_multiclass_dataset
 
@@ -48,7 +48,7 @@ def list_items(kind: str) -> list[dict]:
     return sorted(items, key=lambda item: item["created"], reverse=True)
 
 
-def save_dataset(name: str, inputs, targets, task="binary") -> dict:
+def save_dataset(name: str, inputs, targets, task="binary", image_size=28) -> dict:
     """Save validated binary, regression, or multi-class data."""
     if task == "binary":
         checked_x, checked_y = validate_binary_dataset(inputs, targets)
@@ -62,8 +62,13 @@ def save_dataset(name: str, inputs, targets, task="binary") -> dict:
         checked_x, one_hot, classes = validate_multiclass_dataset(inputs, targets)
         payload = {"inputs": checked_x, "targets": [int(value) for value in targets],
                    "rows": len(checked_x), "features": 2, "classes": classes, "task": task}
+    elif task == "image_classification":
+        checked_x, checked_y, classes = validate_image_dataset(inputs, targets, image_size)
+        payload = {"inputs": checked_x, "targets": checked_y, "rows": len(checked_x),
+                   "features": image_size * image_size, "image_size": image_size,
+                   "classes": classes, "task": task}
     else:
-        raise ValueError("Dataset task must be binary, regression, or multiclass")
+        raise ValueError("Unsupported dataset task")
     return _save("datasets", name, payload)
 
 

@@ -67,6 +67,15 @@
         <button id="compare" class="secondary">Compare optimizers</button>
         <p id="experiment-results" class="message">Run an optimizer comparison to benchmark SGD, Momentum, and Adam with the same dataset.</p>
         <button id="export" class="secondary" disabled>↓ Export trained model</button>
+        <div class="divider"></div>
+        <div class="panel-heading compact"><h2>My saved work</h2></div>
+        <label for="library-name">Name this item</label>
+        <input id="library-name" type="text" maxlength="80" placeholder="e.g. My XOR model">
+        <div class="field-row">
+          <button id="save-model" class="secondary" disabled>Save model</button>
+          <button id="save-dataset" class="secondary">Save custom dataset</button>
+        </div>
+        <div id="library-list" class="message">Loading your saved work…</div>
         <div class="model-loader">
           <div class="divider"></div>
           <label for="model-file">Load a saved model</label>

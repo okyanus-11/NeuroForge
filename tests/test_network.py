@@ -54,6 +54,33 @@ class NeuralNetworkTests(unittest.TestCase):
         self.assertIn("weights_before", trace["layers"][0]["neurons"][0])
         self.assertIn("weights_after", trace["layers"][0]["neurons"][0])
 
+
+    def test_adam_optimizer_trains_xor(self):
+        network = NeuralNetwork([2, 6, 1], learning_rate=0.03, seed=7, optimizer="adam")
+        history = network.train(XOR_INPUTS, XOR_TARGETS, epochs=6000)
+        self.assertLess(history[-1], 0.05)
+        for sample, target in zip(XOR_INPUTS, XOR_TARGETS):
+            self.assertEqual(network.predict(sample)[0] >= 0.5, target[0] == 1.0)
+
+    def test_momentum_optimizer_updates_parameters(self):
+        network = NeuralNetwork([2, 3, 1], seed=3, optimizer="momentum")
+        before = [[row[:] for row in layer] for layer in network.weights]
+        network.train(XOR_INPUTS, XOR_TARGETS, epochs=5)
+        self.assertNotEqual(before, network.weights)
+
+    def test_binary_cross_entropy_reduces_loss(self):
+        network = NeuralNetwork([2, 5, 1], learning_rate=0.03, seed=7,
+                                optimizer="adam", loss="binary_cross_entropy")
+        history = network.train(XOR_INPUTS, XOR_TARGETS, epochs=6000)
+        self.assertLess(history[-1], 0.1)
+
+    def test_model_round_trip_preserves_optimizer_and_loss(self):
+        network = NeuralNetwork([2, 3, 1], seed=2, optimizer="adam",
+                                loss="binary_cross_entropy")
+        restored = NeuralNetwork.from_dict(network.to_dict())
+        self.assertEqual(restored.optimizer, "adam")
+        self.assertEqual(restored.loss_name, "binary_cross_entropy")
+
     def test_rejects_non_finite_learning_rate(self):
         with self.assertRaises(ValueError):
             NeuralNetwork([2, 1], learning_rate=float("nan"))

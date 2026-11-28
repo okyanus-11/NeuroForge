@@ -33,12 +33,13 @@
           <option value="or">OR — at least one input is 1</option>
         </select>
         <div class="field-row">
-          <div><label for="neurons">Hidden neurons</label><input id="neurons" type="number" min="1" max="32" value="4"></div>
+          <div><label for="layers">Hidden layers</label><input id="layers" type="text" value="4" placeholder="e.g. 8, 4" maxlength="20"></div>
           <div><label for="epochs">Training epochs</label><input id="epochs" type="number" min="1" max="50000" step="500" value="10000"></div>
         </div>
         <label for="rate">Learning rate <strong id="rate-value">0.80</strong></label>
         <input id="rate" type="range" min="0.05" max="2" step="0.05" value="0.8">
         <button id="train" class="primary"><span>▶</span> Train network</button>
+        <button id="export" class="secondary" disabled>↓ Export trained model</button>
         <p id="message" class="message">Ready when you are. Pick a dataset and train.</p>
         <div class="divider"></div>
         <div class="panel-heading compact"><span class="step">02</span><h2>What am I seeing?</h2></div>
@@ -54,7 +55,7 @@
               <text x="360" y="165" text-anchor="middle" class="svg-placeholder">Train the network to see its connections.</text>
             </svg>
           </div>
-          <div class="layer-labels"><span>INPUT</span><span>HIDDEN LAYER</span><span>OUTPUT</span></div>
+          <div class="layer-labels" id="layer-labels"><span>INPUT</span><span>HIDDEN LAYER</span><span>OUTPUT</span></div>
         </section>
 
         <section class="metrics-grid">

@@ -155,6 +155,27 @@ class NeuralNetwork:
         values, _ = self._forward(inputs)
         return values[-1][:]
 
+    def forward_trace(self, inputs: Vector) -> list[dict]:
+        """Explain each layer's weighted sums and activation outputs."""
+        values, pre_activations = self._forward(inputs)
+        trace = [{
+            "index": 0,
+            "kind": "input",
+            "activation": "identity",
+            "values": values[0][:],
+        }]
+        for index, (z_values, outputs, activation_name) in enumerate(
+            zip(pre_activations, values[1:], self.activations), start=1
+        ):
+            trace.append({
+                "index": index,
+                "kind": "output" if index == len(self.weights) else "hidden",
+                "activation": activation_name,
+                "weighted_sums": z_values[:],
+                "values": outputs[:],
+            })
+        return trace
+
     def train_sample(self, inputs: Vector, targets: Vector) -> float:
         """Train on one sample and return its mean squared error."""
         if len(targets) != self.layer_sizes[-1]:

@@ -53,6 +53,7 @@
           <textarea id="csv-data" rows="6" spellcheck="false" placeholder="x1,x2,target&#10;0,0,0&#10;0,1,1&#10;1,0,1&#10;1,1,0"></textarea>
           <button id="sample-csv" class="text-button" type="button">Load XOR sample</button>
         </div>
+        <label class="check-label"><input id="residual-architecture" type="checkbox"> Residual MLP (skip connections between equal-width hidden layers)</label>
         <label for="activation">Hidden-layer activation</label>
         <select id="activation">
           <option value="sigmoid">Sigmoid</option>
@@ -191,7 +192,8 @@
             <div><label for="regression-layers">Hidden layers</label><input id="regression-layers" type="text" value="8,6"></div>
           </div>
           <div class="field-row">
-            <div><label for="regression-rate">Learning rate</label><input id="regression-rate" type="number" min="0.0001" max="2" step="0.001" value="0.03"></div>
+            <div><label class="check-label"><input id="regression-residual" type="checkbox"> Use residual skip connections</label>
+            <label for="regression-rate">Learning rate</label><input id="regression-rate" type="number" min="0.0001" max="2" step="0.001" value="0.03"></div>
             <div><label for="regression-batch">Batch size</label><input id="regression-batch" type="number" min="1" max="2000" value="8"></div>
           </div>
           <div class="field-row"><button id="regression-train" class="secondary">Train regression model</button><button id="regression-save-dataset" class="text-button">Save regression dataset</button></div>

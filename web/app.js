@@ -49,7 +49,7 @@ async function refreshLibrary() {
               URL.revokeObjectURL(url);
             };
             if (isMulti) $("predict-input").value = "0.5,0.5";
-            if (!isVision) drawNetwork({architecture: activeModel.layer_sizes, weights: activeModel.weights});
+            if (!isVision) drawNetwork({architecture: activeModel.layer_sizes, weights: activeModel.weights, model: activeModel});
             $("predict-result").textContent = isVision
               ? "Loaded CNN image classifier. Choose an image below to classify it."
               : "Loaded " + item.name + ". Enter an input and run a prediction.";
@@ -167,7 +167,7 @@ async function refreshExperimentHistory() {
             $("animate").disabled = isVision || isMulti;
             $("backprop-run").disabled = isVision || isMulti;
             $("boundary-run").disabled = isVision || isMulti;
-            if (!isVision) drawNetwork({architecture: activeModel.layer_sizes, weights: activeModel.weights});
+            if (!isVision) drawNetwork({architecture: activeModel.layer_sizes, weights: activeModel.weights, model: activeModel});
             $("predict-result").textContent = "Restored model from experiment: " + item.name;
             $("vision-predict-result").textContent = "Restored CNN from experiment: " + item.name;
           });
@@ -526,6 +526,24 @@ function drawNetwork(data) {
       y: count === 1 ? 160 : top + i * gap
     }));
   });
+
+  if (data.model?.residual) {
+    for (let layer = 0; layer < sizes.length - 2; layer++) {
+      if (sizes[layer] !== sizes[layer + 1]) continue;
+      for (let neuron = 0; neuron < sizes[layer]; neuron++) {
+        const a = positions[layer][neuron], b = positions[layer + 1][neuron];
+        const skip = svgElement("line", {
+          x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+          stroke: "#f0c674", "stroke-width": 2, "stroke-dasharray": "5 4",
+          opacity: 0.9, class: "network-skip-edge"
+        });
+        const title = svgElement("title");
+        title.textContent = "Residual identity skip connection";
+        skip.appendChild(title);
+        svg.appendChild(skip);
+      }
+    }
+  }
 
   for (let layer = 0; layer < data.weights.length; layer++) {
     data.weights[layer].forEach((row, destination) => {
@@ -990,7 +1008,7 @@ $("regression-train").addEventListener("click", async () => {
       link.href = url; link.download = "neuroforge-regression-model.json"; link.click();
       URL.revokeObjectURL(url);
     };
-    drawNetwork({architecture: result.architecture, weights: result.model.weights});
+    drawNetwork({architecture: result.architecture, weights: result.model.weights, model: result.model});
     drawChart(result.history);
     host.replaceChildren();
     const title = document.createElement("p");

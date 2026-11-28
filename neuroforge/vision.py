@@ -188,7 +188,7 @@ def validate_vision_model(data):
         raise ValueError("Invalid CNN image size")
     if not isinstance(classes, list) or not 2 <= len(classes) <= 10 or any(not isinstance(v, str) or not v for v in classes):
         raise ValueError("Invalid CNN class labels")
-    if not isinstance(state, dict) or len(state) < 10:
+    if not isinstance(state, dict) or not state:
         raise ValueError("CNN state dictionary is missing")
     def check(value):
         if isinstance(value, list):

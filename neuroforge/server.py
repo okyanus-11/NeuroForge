@@ -8,9 +8,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from .datasets import (AND_INPUTS, AND_TARGETS, OR_INPUTS, OR_TARGETS, XOR_INPUTS, XOR_TARGETS, classification_metrics, validate_binary_dataset, split_binary_dataset, make_synthetic_dataset)
+from .datasets import (AND_INPUTS, AND_TARGETS, OR_INPUTS, OR_TARGETS, XOR_INPUTS, XOR_TARGETS, classification_metrics, validate_binary_dataset, split_binary_dataset, make_synthetic_dataset, validate_multiclass_dataset, multiclass_metrics, make_three_class_dataset)
 from .activations import SUPPORTED_ACTIVATIONS
 from .network import NeuralNetwork
+from .multiclass import MultiClassNetwork
 from . import library
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -83,6 +84,9 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
             return
         if route == "/api/sweep":
             self._sweep()
+            return
+        if route == "/api/train-multiclass":
+            self._train_multiclass()
             return
         if route.startswith("/api/library/"):
             self._library_save(route)
@@ -349,6 +353,47 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                                            item["final_loss"]))
             self._json(200, {"results": results, "rates_tested": rates,
                              "optimizers_tested": 3, "score_partition": score_key})
+        except (ValueError, TypeError, json.JSONDecodeError) as error:
+            self._json(400, {"error": str(error)})
+
+
+    def _train_multiclass(self) -> None:
+        """Train a softmax classifier and report held-out multi-class metrics."""
+        try:
+            payload = self._read_json()
+            if payload.get("dataset", "three_class") == "custom":
+                inputs, targets, class_labels = validate_multiclass_dataset(
+                    payload.get("custom_inputs"), payload.get("custom_labels"))
+            else:
+                count = int(payload.get("sample_count", 300))
+                inputs, raw_labels = make_three_class_dataset(count=count)
+                inputs, targets, class_labels = validate_multiclass_dataset(inputs, raw_labels)
+            hidden = payload.get("hidden_layers", [8, 6])
+            if not isinstance(hidden, list) or not 1 <= len(hidden) <= 5 or any(not isinstance(v, int) or not 1 <= v <= 64 for v in hidden):
+                raise ValueError("Use 1 to 5 hidden layers with 1 to 64 neurons")
+            epochs = int(payload.get("epochs", 800))
+            rate = float(payload.get("learning_rate", 0.05))
+            if not 1 <= epochs <= 20000:
+                raise ValueError("Epochs must be between 1 and 20000")
+            partitions = split_binary_dataset(inputs, targets, seed=17)
+            train_x, train_y = partitions["train"]
+            model = MultiClassNetwork([2, *hidden, len(class_labels)],
+                                      activation=payload.get("activation", "tanh"),
+                                      learning_rate=rate, seed=17)
+            history = model.train(train_x, train_y, epochs=epochs)
+            evaluation = {}
+            for name in ("train", "validation", "test"):
+                part_x, part_y = partitions[name]
+                probs = [model.predict(row) for row in part_x]
+                evaluation[name] = multiclass_metrics(part_y, probs) if part_x else None
+            self._json(200, {
+                "model": model.to_dict(), "class_labels": class_labels,
+                "architecture": model.layer_sizes, "history": history[::max(1, len(history)//250)],
+                "loss": history[-1], "evaluation": evaluation,
+                "split_sizes": {name: len(partitions[name][0]) for name in partitions},
+                "predictions": [model.predict(row) for row in train_x],
+                "inputs": train_x, "targets": train_y,
+            })
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})
 

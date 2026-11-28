@@ -66,6 +66,9 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
         if route == "/api/predict":
             self._predict()
             return
+        if route == "/api/predict-batch":
+            self._predict_batch()
+            return
         if route == "/api/inspect":
             self._inspect()
             return
@@ -134,6 +137,31 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 "biases": network.biases,
                 "model": network.to_dict(),
             })
+        except (ValueError, TypeError, json.JSONDecodeError) as error:
+            self._json(400, {"error": str(error)})
+
+    def _predict_batch(self) -> None:
+        """Evaluate a bounded batch of points for visualization."""
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > 1_048_576:
+                raise ValueError("Request body must be between 1 byte and 1 MB")
+            payload = json.loads(self.rfile.read(length))
+            if not isinstance(payload, dict):
+                raise ValueError("Request body must be a JSON object")
+            network = NeuralNetwork.from_dict(payload.get("model"))
+            samples = payload.get("inputs")
+            if not isinstance(samples, list) or not 1 <= len(samples) <= 10_000:
+                raise ValueError("Provide between 1 and 10000 input samples")
+            predictions = []
+            for sample in samples:
+                if not isinstance(sample, list) or len(sample) != network.layer_sizes[0]:
+                    raise ValueError(f"Each sample must contain {network.layer_sizes[0]} input values")
+                values = [float(value) for value in sample]
+                if not all(math.isfinite(value) for value in values):
+                    raise ValueError("Input values must be finite numbers")
+                predictions.append(network.predict(values))
+            self._json(200, {"predictions": predictions})
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})
 

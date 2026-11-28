@@ -51,6 +51,10 @@
           <div><label for="layers">Hidden layers</label><input id="layers" type="text" value="4" placeholder="e.g. 8, 4" maxlength="20"></div>
           <div><label for="epochs">Training epochs</label><input id="epochs" type="number" min="1" max="50000" step="500" value="10000"></div>
         </div>
+        <div class="field-row">
+          <div><label for="optimizer">Optimizer</label><select id="optimizer"><option value="sgd">SGD</option><option value="momentum">Momentum</option><option value="adam" selected>Adam</option></select></div>
+          <div><label for="loss-function">Loss function</label><select id="loss-function"><option value="mse" selected>Mean squared error</option><option value="binary_cross_entropy">Binary cross-entropy</option></select></div>
+        </div>
         <label for="rate">Learning rate <strong id="rate-value">0.80</strong></label>
         <input id="rate" type="range" min="0.05" max="2" step="0.05" value="0.8">
         <button id="train" class="primary"><span>▶</span> Train network</button>

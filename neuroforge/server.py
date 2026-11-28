@@ -66,14 +66,14 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if length <= 0 or length > 16_384:
-                raise ValueError("Request body must be between 1 byte and 16 KB")
+            if length <= 0 or length > 262_144:
+                raise ValueError("Request body must be between 1 byte and 256 KB")
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict):
                 raise ValueError("Request body must be a JSON object")
             dataset_name = payload.get("dataset", "xor")
-            if dataset_name not in DATASETS:
-                raise ValueError("Dataset must be xor, and, or or")
+            if dataset_name not in (*DATASETS, "custom"):
+                raise ValueError("Dataset must be xor, and, or or custom")
             hidden_layers = payload.get("hidden_layers")
             if hidden_layers is None:
                 hidden_layers = [int(payload.get("hidden_neurons", 4))]
@@ -90,7 +90,32 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
             if not math.isfinite(learning_rate) or not 0.001 <= learning_rate <= 5:
                 raise ValueError("Learning rate must be between 0.001 and 5")
 
-            inputs, targets = DATASETS[dataset_name]
+            if dataset_name == "custom":
+                inputs = payload.get("custom_inputs")
+                targets = payload.get("custom_targets")
+                if (
+                    not isinstance(inputs, list)
+                    or not isinstance(targets, list)
+                    or not 2 <= len(inputs) <= 2_000
+                    or len(inputs) != len(targets)
+                ):
+                    raise ValueError("Custom data must contain 2 to 2000 matching rows")
+                checked_inputs = []
+                checked_targets = []
+                for input_row, target_row in zip(inputs, targets):
+                    if not isinstance(input_row, list) or len(input_row) != 2:
+                        raise ValueError("Each CSV row must contain exactly two inputs")
+                    if not isinstance(target_row, list) or len(target_row) != 1:
+                        raise ValueError("Each CSV row must contain exactly one target")
+                    input_values = [float(value) for value in input_row]
+                    target_values = [float(value) for value in target_row]
+                    if not all(math.isfinite(value) for value in input_values + target_values):
+                        raise ValueError("CSV values must be finite numbers")
+                    checked_inputs.append(input_values)
+                    checked_targets.append(target_values)
+                inputs, targets = checked_inputs, checked_targets
+            else:
+                inputs, targets = DATASETS[dataset_name]
             network = NeuralNetwork(
                 [2, *hidden_layers, 1],
                 activations=["sigmoid"] * (len(hidden_layers) + 1),

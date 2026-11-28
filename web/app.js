@@ -593,6 +593,27 @@ function parseCustomCSV() {
 
 
 
+
+function parseMultiCSV() {
+  const lines = $("multi-csv").value.trim().split(/\r?\n/).filter(line => line.trim());
+  if (lines.length && lines[0].replace(/\s/g, "").toLowerCase() === "x1,x2,class") lines.shift();
+  const rows = lines.map((line, index) => {
+    const cells = line.split(",").map(value => value.trim());
+    const values = cells.map(Number);
+    if (values.length !== 3 || cells.some(value => value === "") || !values.every(Number.isFinite)) {
+      throw new Error("CSV row " + (index + 1) + " must contain x1,x2,class as finite numbers.");
+    }
+    return values;
+  });
+  if (rows.length < 10 || rows.length > 2000) throw new Error("Multi-class CSV needs 10 to 2000 rows.");
+  if (new Set(rows.map(row => row[2])).size < 3) throw new Error("Include at least three different class labels.");
+  return {custom_inputs: rows.map(row => row.slice(0, 2)), custom_labels: rows.map(row => row[2])};
+}
+
+$("multi-dataset").addEventListener("change", () => {
+  $("multi-custom").hidden = $("multi-dataset").value !== "custom";
+});
+
 $("multi-train").addEventListener("click", async () => {
   const button = $("multi-train"), host = $("multi-results");
   button.disabled = true;
@@ -602,10 +623,12 @@ $("multi-train").addEventListener("click", async () => {
     if (layers.some(value => !Number.isInteger(value) || value < 1 || value > 64)) {
       throw new Error("Hidden layers must be comma-separated whole numbers from 1 to 64.");
     }
+    const customData = $("multi-dataset").value === "custom" ? parseMultiCSV() : {};
     const response = await fetch("/api/train-multiclass", {
       method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({dataset: "three_class", epochs: Number($("multi-epochs").value),
-        hidden_layers: layers, learning_rate: Number($("multi-rate").value)})
+      body: JSON.stringify({dataset: $("multi-dataset").value, ...customData,
+        epochs: Number($("multi-epochs").value), hidden_layers: layers,
+        learning_rate: Number($("multi-rate").value)})
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Multi-class training failed");

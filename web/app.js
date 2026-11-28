@@ -86,7 +86,7 @@ $("save-dataset").addEventListener("click", async () => {
   try {
     const data = parseCustomCSV();
     const name = $("library-name").value.trim() || "Untitled dataset";
-    await saveLibraryItem("datasets", {name, ...data});
+    await saveLibraryItem("datasets", {name, inputs: data.custom_inputs, targets: data.custom_targets});
     $("message").textContent = "Dataset saved in your local NeuroForge library.";
   } catch (error) { $("message").textContent = error.message; }
 });

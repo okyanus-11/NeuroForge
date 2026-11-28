@@ -843,3 +843,75 @@ trainButton.addEventListener("click", async () => {
     trainButton.innerHTML = "<span>▶</span> Train network";
   }
 });
+
+
+function parseRegressionCSV() {
+  const lines = $("regression-csv").value.trim().split(/\r?\n/).filter(line => line.trim());
+  if (lines[0]?.replace(/\s/g, "").toLowerCase() === "x1,x2,target") lines.shift();
+  const rows = lines.map((line, index) => {
+    const cells = line.split(",").map(value => value.trim());
+    const values = cells.map(Number);
+    if (cells.length !== 3 || cells.some(value => value === "") || !values.every(Number.isFinite)) {
+      throw new Error("CSV row " + (index + 1) + " must contain three finite numbers: x1,x2,target.");
+    }
+    return values;
+  });
+  if (rows.length < 10 || rows.length > 2000) throw new Error("Regression CSV needs 10 to 2000 rows.");
+  return {custom_inputs: rows.map(row => row.slice(0, 2)), custom_targets: rows.map(row => [row[2]])};
+}
+
+$("regression-train").addEventListener("click", async () => {
+  const button = $("regression-train"), host = $("regression-results");
+  button.disabled = true;
+  host.textContent = "Training regression model…";
+  try {
+    const data = parseRegressionCSV();
+    const layers = $("regression-layers").value.split(",").map(value => Number(value.trim()));
+    if (layers.some(value => !Number.isInteger(value) || value < 1 || value > 64)) {
+      throw new Error("Hidden layers must be comma-separated whole numbers from 1 to 64.");
+    }
+    const response = await fetch("/api/train-regression", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({...data, hidden_layers: layers,
+        epochs: Number($("regression-epochs").value),
+        learning_rate: Number($("regression-rate").value),
+        batch_size: Number($("regression-batch").value)})
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Regression training failed");
+    activeModel = result.model;
+    $("save-model").disabled = false;
+    $("export").disabled = false;
+    $("predict").disabled = false;
+    $("inspect").disabled = false;
+    $("animate").disabled = false;
+    $("backprop-run").disabled = false;
+    $("boundary-run").disabled = true;
+    $("predict-input").value = data.custom_inputs[0].join(",");
+    $("predict-result").textContent = "Regression model active. Predictions are continuous numbers.";
+    $("export").onclick = () => {
+      const blob = new Blob([JSON.stringify(activeModel, null, 2)], {type: "application/json"});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = "neuroforge-regression-model.json"; link.click();
+      URL.revokeObjectURL(url);
+    };
+    drawNetwork({architecture: result.architecture, weights: result.model.weights});
+    drawChart(result.history);
+    host.replaceChildren();
+    const title = document.createElement("p");
+    title.textContent = "Training complete · final MSE: " + result.loss.toFixed(5);
+    host.appendChild(title);
+    for (const name of ["train", "validation", "test"]) {
+      const score = result.evaluation[name];
+      if (!score) continue;
+      const line = document.createElement("p");
+      line.textContent = name.toUpperCase() + " · MAE " + score.mae.toFixed(4) +
+        " · RMSE " + score.rmse.toFixed(4) + " · R² " + score.r2.toFixed(4) +
+        " · " + score.sample_count + " samples";
+      host.appendChild(line);
+    }
+    $("message").textContent = "Regression training complete. This model predicts continuous values.";
+  } catch (error) { host.textContent = error.message; }
+  finally { button.disabled = false; }
+});

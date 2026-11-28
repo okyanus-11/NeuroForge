@@ -321,7 +321,13 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                         scored[name] = None
                 results.append({"optimizer": optimizer, "learning_rate": suggested_rate,
                     "final_loss": history[-1], "metrics": scored, "model": model.to_dict()})
-            self._json(200, {"results": results,
+            run = library.save_experiment("Optimizer comparison · " + dataset_name, "optimizer_comparison",
+                {"dataset": dataset_name, "architecture": [2, *hidden, 1],
+                 "epochs": epochs, "batch_size": batch_size, "learning_rate": rate,
+                 "loss": loss_name, "residual": payload.get("residual", False)},
+                {"results": [{key: value for key, value in item.items() if key != "model"}
+                             for item in results]})
+            self._json(200, {"experiment_id": run["id"], "results": results,
                 "split_sizes": {name: len(partitions[name][0]) for name in ("train", "validation", "test")}})
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})

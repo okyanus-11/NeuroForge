@@ -844,6 +844,7 @@ trainButton.addEventListener("click", async () => {
         dataset: $("dataset").value,
         hidden_layers: $("layers").value.split(",").map(value => Number(value.trim())),
         hidden_activation: $("activation").value,
+        residual: $("residual-architecture").checked,
         epochs: Number($("epochs").value),
         learning_rate: Number($("rate").value),
         optimizer: $("optimizer").value,
@@ -931,7 +932,8 @@ $("regression-train").addEventListener("click", async () => {
       body: JSON.stringify({...data, hidden_layers: layers,
         epochs: Number($("regression-epochs").value),
         learning_rate: Number($("regression-rate").value),
-        batch_size: Number($("regression-batch").value)})
+        batch_size: Number($("regression-batch").value),
+        residual: $("regression-residual").checked})
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Regression training failed");

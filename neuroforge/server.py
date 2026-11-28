@@ -88,6 +88,9 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
         if route == "/api/train-multiclass":
             self._train_multiclass()
             return
+        if route == "/api/predict-multiclass":
+            self._predict_multiclass()
+            return
         if route.startswith("/api/library/"):
             self._library_save(route)
             return
@@ -394,6 +397,23 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 "predictions": [model.predict(row) for row in train_x],
                 "inputs": train_x, "targets": train_y,
             })
+        except (ValueError, TypeError, json.JSONDecodeError) as error:
+            self._json(400, {"error": str(error)})
+
+
+    def _predict_multiclass(self) -> None:
+        try:
+            payload = self._read_json()
+            model = MultiClassNetwork.from_dict(payload.get("model"))
+            inputs = payload.get("inputs")
+            if not isinstance(inputs, list) or len(inputs) != model.layer_sizes[0]:
+                raise ValueError("Input feature count does not match the model")
+            values = [float(value) for value in inputs]
+            if not all(math.isfinite(value) for value in values):
+                raise ValueError("Inputs must be finite numbers")
+            probabilities = model.predict(values)
+            winner = max(range(len(probabilities)), key=probabilities.__getitem__)
+            self._json(200, {"probabilities": probabilities, "predicted_class": winner})
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})
 

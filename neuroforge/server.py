@@ -104,6 +104,12 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 )
             epochs = int(payload.get("epochs", 5000))
             learning_rate = float(payload.get("learning_rate", 0.8))
+            optimizer = payload.get("optimizer", "sgd")
+            loss_name = payload.get("loss", "mse")
+            if optimizer not in ("sgd", "momentum", "adam"):
+                raise ValueError("Optimizer must be sgd, momentum, or adam")
+            if loss_name not in ("mse", "binary_cross_entropy"):
+                raise ValueError("Loss must be mse or binary_cross_entropy")
             if not 1 <= epochs <= 50_000:
                 raise ValueError("Epochs must be between 1 and 50000")
             if not math.isfinite(learning_rate) or not 0.001 <= learning_rate <= 5:
@@ -121,6 +127,8 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 activations=[hidden_activation] * len(hidden_layers) + ["sigmoid"],
                 learning_rate=learning_rate,
                 seed=7,
+                optimizer=optimizer,
+                loss=loss_name,
             )
             history = network.train(inputs, targets, epochs=epochs)
             predictions = [network.predict(sample)[0] for sample in inputs]

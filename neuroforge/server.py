@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from .datasets import (AND_INPUTS, AND_TARGETS, OR_INPUTS, OR_TARGETS, XOR_INPUTS, XOR_TARGETS, validate_binary_dataset)
-from .network import NeuralNetwork
+from .activations import SUPPORTED_ACTIVATIONS\nfrom .network import NeuralNetwork
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB_ROOT = ROOT / "web"
@@ -83,6 +83,11 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 or any(not isinstance(size, int) or not 1 <= size <= 32 for size in hidden_layers)
             ):
                 raise ValueError("Use 1 to 5 hidden layers, each with 1 to 32 neurons")
+            hidden_activation = payload.get("hidden_activation", "sigmoid")
+            if hidden_activation not in SUPPORTED_ACTIVATIONS:
+                raise ValueError(
+                    f"Activation must be one of: {', '.join(SUPPORTED_ACTIVATIONS)}"
+                )
             epochs = int(payload.get("epochs", 5000))
             learning_rate = float(payload.get("learning_rate", 0.8))
             if not 1 <= epochs <= 50_000:
@@ -99,7 +104,7 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 inputs, targets = DATASETS[dataset_name]
             network = NeuralNetwork(
                 [2, *hidden_layers, 1],
-                activations=["sigmoid"] * (len(hidden_layers) + 1),
+                activations=[hidden_activation] * len(hidden_layers) + ["sigmoid"],
                 learning_rate=learning_rate,
                 seed=7,
             )

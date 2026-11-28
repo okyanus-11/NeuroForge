@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from .datasets import (AND_INPUTS, AND_TARGETS, OR_INPUTS, OR_TARGETS, XOR_INPUTS, XOR_TARGETS, validate_binary_dataset)
+from .datasets import (AND_INPUTS, AND_TARGETS, OR_INPUTS, OR_TARGETS, XOR_INPUTS, XOR_TARGETS, classification_metrics, validate_binary_dataset)
 from .activations import SUPPORTED_ACTIVATIONS
 from .network import NeuralNetwork
 
@@ -132,18 +132,7 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
             )
             history = network.train(inputs, targets, epochs=epochs)
             predictions = [network.predict(sample)[0] for sample in inputs]
-            actual_classes = [row[0] >= 0.5 for row in targets]
-            predicted_classes = [value >= 0.5 for value in predictions]
-            tp = sum(a and p for a, p in zip(actual_classes, predicted_classes))
-            tn = sum((not a) and (not p) for a, p in zip(actual_classes, predicted_classes))
-            fp = sum((not a) and p for a, p in zip(actual_classes, predicted_classes))
-            fn = sum(a and (not p) for a, p in zip(actual_classes, predicted_classes))
-            precision = tp / (tp + fp) if tp + fp else 0.0
-            recall = tp / (tp + fn) if tp + fn else 0.0
-            f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-            metrics = {"accuracy": (tp + tn) / len(targets), "precision": precision,
-                       "recall": recall, "f1": f1, "true_positive": tp,
-                       "true_negative": tn, "false_positive": fp, "false_negative": fn}
+            metrics = classification_metrics([row[0] for row in targets], predictions)
             stride = max(1, len(history) // 250)
             self._json(200, {
                 "dataset": dataset_name,

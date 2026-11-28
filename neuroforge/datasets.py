@@ -79,3 +79,27 @@ def classification_metrics(targets: Sequence[float], predictions: Sequence[float
         "false_positive": fp,
         "false_negative": fn,
     }
+
+
+def split_binary_dataset(inputs, targets, validation_fraction=0.15, test_fraction=0.15, seed=7):
+    """Deterministically split rows into train, validation, and test partitions."""
+    import random
+    if len(inputs) != len(targets) or len(inputs) < 10:
+        raise ValueError("At least 10 matching rows are required for a three-way split")
+    if not (0 < validation_fraction < 1 and 0 < test_fraction < 1
+            and validation_fraction + test_fraction < 1):
+        raise ValueError("Validation and test fractions must be positive and sum to less than 1")
+    indices = list(range(len(inputs)))
+    random.Random(seed).shuffle(indices)
+    test_count = max(1, round(len(indices) * test_fraction))
+    validation_count = max(1, round(len(indices) * validation_fraction))
+    train_count = len(indices) - test_count - validation_count
+    if train_count < 2:
+        raise ValueError("Dataset is too small for the requested split")
+    def partition(selected):
+        return ([inputs[i] for i in selected], [targets[i] for i in selected])
+    return {
+        "train": partition(indices[:train_count]),
+        "validation": partition(indices[train_count:train_count + validation_count]),
+        "test": partition(indices[train_count + validation_count:]),
+    }

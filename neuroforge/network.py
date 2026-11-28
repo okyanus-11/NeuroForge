@@ -196,70 +196,72 @@ class NeuralNetwork:
         return trace
 
     def learn_step_trace(self, inputs: Vector, targets: Vector) -> dict:
-        """Perform one training step and explain the error signals and updates."""
+        """Perform one optimizer-aware training step and explain its gradients."""
         if len(targets) != self.layer_sizes[-1]:
-            raise ValueError(
-                f"Expected {self.layer_sizes[-1]} targets, received {len(targets)}"
-            )
+            raise ValueError(f"Expected {self.layer_sizes[-1]} targets, received {len(targets)}")
         values, z_values = self._forward(inputs)
         expected = [float(value) for value in targets]
         prediction = values[-1]
+        if self.loss_name == "binary_cross_entropy":
+            if self.activations[-1] != "sigmoid":
+                raise ValueError("Binary cross-entropy requires a sigmoid output activation")
+            if any(value < 0 or value > 1 for value in expected):
+                raise ValueError("Binary cross-entropy targets must be between 0 and 1")
+        loss = self._loss(prediction, expected)
         output_count = len(expected)
-        loss = sum((actual - target) ** 2 for actual, target in zip(prediction, expected)) / output_count
-
         deltas: list[list[float]] = [[] for _ in self.weights]
         last = len(self.weights) - 1
-        deltas[last] = [
-            (2.0 / output_count) * (actual - target)
-            * derivative(self.activations[last], z, actual)
-            for actual, target, z in zip(prediction, expected, z_values[last])
-        ]
+        if self.loss_name == "binary_cross_entropy":
+            deltas[last] = [(a - y) / output_count for a, y in zip(prediction, expected)]
+        else:
+            deltas[last] = [
+                (2.0 / output_count) * (a - y) * derivative(self.activations[last], z, a)
+                for a, y, z in zip(prediction, expected, z_values[last])
+            ]
         for layer_index in range(last - 1, -1, -1):
-            next_weights = self.weights[layer_index + 1]
-            next_delta = deltas[layer_index + 1]
+            next_weights, next_delta = self.weights[layer_index + 1], deltas[layer_index + 1]
             current_delta = []
             for neuron_index, z in enumerate(z_values[layer_index]):
-                downstream = sum(
-                    next_weights[next_neuron][neuron_index] * next_delta[next_neuron]
-                    for next_neuron in range(len(next_delta))
-                )
+                downstream = sum(next_weights[n][neuron_index] * next_delta[n] for n in range(len(next_delta)))
                 output = values[layer_index + 1][neuron_index]
-                current_delta.append(
-                    downstream * derivative(self.activations[layer_index], z, output)
-                )
+                current_delta.append(downstream * derivative(self.activations[layer_index], z, output))
             deltas[layer_index] = current_delta
 
-        layers = []
+        gradients_w, gradients_b, layers = [], [], []
         for layer_index, layer_delta in enumerate(deltas):
             previous = values[layer_index]
+            layer_gradients = []
             neurons = []
             for neuron_index, delta in enumerate(layer_delta):
-                before = self.weights[layer_index][neuron_index][:]
-                bias_before = self.biases[layer_index][neuron_index]
-                gradients = [delta * input_value for input_value in previous]
-                for input_index, gradient in enumerate(gradients):
-                    self.weights[layer_index][neuron_index][input_index] -= self.learning_rate * gradient
-                self.biases[layer_index][neuron_index] -= self.learning_rate * delta
+                gradients = [delta * value for value in previous]
+                layer_gradients.append(gradients)
                 neurons.append({
                     "neuron": neuron_index + 1,
                     "error_signal": delta,
                     "weight_gradients": gradients,
-                    "weights_before": before,
-                    "weights_after": self.weights[layer_index][neuron_index][:],
-                    "bias_before": bias_before,
-                    "bias_after": self.biases[layer_index][neuron_index],
+                    "weights_before": self.weights[layer_index][neuron_index][:],
+                    "bias_before": self.biases[layer_index][neuron_index],
                 })
+            gradients_w.append(layer_gradients)
+            gradients_b.append(layer_delta[:])
             layers.append({"layer": layer_index + 1, "neurons": neurons})
 
+        self._apply_gradients(gradients_w, gradients_b)
+        for layer_index, layer in enumerate(layers):
+            for neuron in layer["neurons"]:
+                index = neuron["neuron"] - 1
+                neuron["weights_after"] = self.weights[layer_index][index][:]
+                neuron["bias_after"] = self.biases[layer_index][index]
         return {
             "loss": loss,
             "prediction_before": prediction[:],
             "target": expected,
             "learning_rate": self.learning_rate,
+            "optimizer": self.optimizer,
+            "loss_function": self.loss_name,
             "layers": layers,
             "model": self.to_dict(),
         }
-
 
     def _loss(self, prediction, expected):
         if self.loss_name == "binary_cross_entropy":

@@ -1,4 +1,7 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from neuroforge import NeuralNetwork
 from neuroforge.datasets import XOR_INPUTS, XOR_TARGETS
@@ -31,6 +34,33 @@ class NeuralNetworkTests(unittest.TestCase):
         network = NeuralNetwork([2, 1], seed=1)
         with self.assertRaises(ValueError):
             network.train_sample([0.0, 1.0], [0.0, 1.0])
+
+    def test_model_round_trip_preserves_predictions(self):
+        network = NeuralNetwork([2, 4, 1], seed=7)
+        network.train(XOR_INPUTS, XOR_TARGETS, epochs=500)
+        restored = NeuralNetwork.from_dict(network.to_dict())
+        for sample in XOR_INPUTS:
+            self.assertEqual(network.predict(sample), restored.predict(sample))
+
+    def test_model_can_be_saved_and_loaded(self):
+        network = NeuralNetwork([2, 3, 1], seed=4)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "model.nf"
+            network.save(path)
+            restored = NeuralNetwork.load(path)
+        self.assertEqual(network.to_dict(), restored.to_dict())
+
+    def test_model_rejects_wrong_weight_shape(self):
+        data = NeuralNetwork([2, 2, 1], seed=1).to_dict()
+        data["weights"][0][0].pop()
+        with self.assertRaises(ValueError):
+            NeuralNetwork.from_dict(data)
+
+    def test_model_rejects_non_finite_parameters(self):
+        data = NeuralNetwork([2, 1], seed=1).to_dict()
+        data["weights"][0][0][0] = float("nan")
+        with self.assertRaises(ValueError):
+            NeuralNetwork.from_dict(data)
 
     def test_invalid_architecture_is_rejected(self):
         with self.assertRaises(ValueError):

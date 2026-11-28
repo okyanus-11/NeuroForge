@@ -161,6 +161,22 @@
           <div id="backprop-output" class="trace-output"><p class="empty">Train or load a model to explore one learning step.</p></div>
         </section>
 
+        <section class="panel regression-panel">
+          <div class="panel-heading"><span class="step">09</span><h2>Regression lab</h2><span class="pill">PREDICT NUMBERS</span></div>
+          <p class="hint">Classification chooses a category. Regression predicts a continuous number, such as a measurement or price estimate. Paste x1,x2,target data below.</p>
+          <label for="regression-csv">Regression CSV <span class="label-note">x1,x2,target · at least 10 rows</span></label>
+          <textarea id="regression-csv" rows="6" spellcheck="false" placeholder="x1,x2,target&#10;0.1,0.2,0.3&#10;0.2,0.4,0.2&#10;..."></textarea>
+          <div class="field-row">
+            <div><label for="regression-epochs">Epochs</label><input id="regression-epochs" type="number" min="1" max="20000" value="1000"></div>
+            <div><label for="regression-layers">Hidden layers</label><input id="regression-layers" type="text" value="8,6"></div>
+          </div>
+          <div class="field-row">
+            <div><label for="regression-rate">Learning rate</label><input id="regression-rate" type="number" min="0.0001" max="2" step="0.001" value="0.03"></div>
+            <div><label for="regression-batch">Batch size</label><input id="regression-batch" type="number" min="1" max="2000" value="8"></div>
+          </div>
+          <button id="regression-train" class="secondary">Train regression model</button>
+          <div id="regression-results" class="trace-output"><p class="empty">Regression metrics will appear here.</p></div>
+        </section>
         <section class="panel multiclass-panel">
           <div class="panel-heading"><span class="step">09</span><h2>Multi-class classification</h2><span class="pill">THREE CLASSES</span></div>
           <p class="hint">Unlike the first trainer, this model can choose between three or more categories instead of just yes/no. Use the built-in example or paste a CSV with x1,x2,class columns.</p>

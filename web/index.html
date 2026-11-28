@@ -93,8 +93,19 @@
           <canvas id="chart" height="150"></canvas>
         </section>
 
+        <section class="panel trace-panel">
+          <div class="panel-heading"><span class="step">05</span><h2>Forward propagation inspector</h2><span class="pill">ONE SAMPLE · LAYER BY LAYER</span></div>
+          <p class="hint">See how an input travels through the network. Each neuron calculates a weighted sum, then applies its activation function.</p>
+          <div class="trace-controls">
+            <label for="trace-input">Input values <span class="label-note">comma-separated</span></label>
+            <input id="trace-input" type="text" value="0,1" placeholder="0,1">
+            <button id="inspect" class="secondary" disabled>Inspect this input</button>
+          </div>
+          <div id="trace-output" class="trace-output"><p class="empty">Train or load a model, then inspect an input.</p></div>
+        </section>
+
         <section class="panel results-panel">
-          <div class="panel-heading"><span class="step">05</span><h2>Test predictions</h2></div>
+          <div class="panel-heading"><span class="step">06</span><h2>Test predictions</h2></div>
           <div class="table-wrap"><table><thead><tr><th>INPUT A</th><th>INPUT B</th><th>EXPECTED</th><th>NETWORK OUTPUT</th><th>RESULT</th></tr></thead><tbody id="results"><tr><td colspan="5" class="empty">No training results yet.</td></tr></tbody></table></div>
         </section>
       </div>

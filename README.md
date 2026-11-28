@@ -56,6 +56,10 @@ Run the test suite:
 python -m unittest discover -s tests -v
 ```
 
+## Learn the laboratory
+
+See the [Learning Guide](docs/LEARNING_GUIDE.md) for a guided tour of datasets, optimizers, loss functions, evaluation metrics, explainability tools, and current limitations.
+
 ## Use the engine in Python
 
 ```python

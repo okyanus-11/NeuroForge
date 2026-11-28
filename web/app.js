@@ -29,6 +29,7 @@ $("model-file").addEventListener("change", async (event) => {
     activeModel = importedModel;
     $("predict").disabled = false;
     $("inspect").disabled = false;
+    $("animate").disabled = false;
     $("backprop-run").disabled = false;
     $("backprop-input").value = (importedModel.layer_sizes[0] === 2 ? "0,1" : Array(importedModel.layer_sizes[0]).fill("0").join(","));
     $("backprop-target").value = Array(importedModel.layer_sizes[importedModel.layer_sizes.length - 1]).fill("1").join(",");
@@ -39,6 +40,7 @@ $("model-file").addEventListener("change", async (event) => {
     activeModel = null;
     $("predict").disabled = true;
     $("inspect").disabled = true;
+    $("animate").disabled = true;
     $("backprop-run").disabled = true;
     $("predict-result").className = "message error";
     $("predict-result").textContent = error.message;
@@ -142,6 +144,41 @@ async function inspectInput() {
 
 $("inspect").addEventListener("click", inspectInput);
 
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+$("animate").addEventListener("click", async () => {
+  if (!activeModel) return;
+  const button = $("animate");
+  button.disabled = true;
+  try {
+    await inspectInput();
+    const svg = $("network");
+    const layers = activeModel.layer_sizes.length;
+    const neurons = [...svg.querySelectorAll(".network-neuron")];
+    const edges = [...svg.querySelectorAll(".network-edge")];
+    const clear = () => {
+      neurons.forEach(node => node.classList.remove("signal-active"));
+      edges.forEach(edge => edge.classList.remove("signal-active"));
+    };
+    clear();
+    for (let layer = 0; layer < layers; layer++) {
+      neurons.filter(node => Number(node.dataset.layer) === layer)
+        .forEach(node => node.classList.add("signal-active"));
+      if (layer < layers - 1) {
+        const wave = edges.filter(edge => Number(edge.dataset.sourceLayer) === layer);
+        wave.forEach(edge => edge.classList.add("signal-active"));
+        await wait(650);
+        wave.forEach(edge => edge.classList.remove("signal-active"));
+      } else {
+        await wait(700);
+      }
+    }
+    clear();
+  } finally {
+    button.disabled = false;
+  }
+});
+
 $("backprop-run").addEventListener("click", async () => {
   if (!activeModel) return;
   const parse = id => $(id).value.split(",").map(value => value.trim());
@@ -235,7 +272,11 @@ function drawNetwork(data) {
           x1: a.x, y1: a.y, x2: b.x, y2: b.y,
           stroke: weight >= 0 ? "#52d6d0" : "#ff7185",
           "stroke-width": Math.max(1, Math.min(5, Math.abs(weight) * 3)),
-          opacity: .35 + Math.min(.55, Math.abs(weight) * .35)
+          opacity: .35 + Math.min(.55, Math.abs(weight) * .35),
+          "data-source-layer": layer,
+          "data-source-neuron": source,
+          "data-destination-neuron": destination,
+          class: "network-edge"
         });
         const title = svgElement("title");
         title.textContent = "Weight: " + weight.toFixed(4);
@@ -251,7 +292,10 @@ function drawNetwork(data) {
       r: layerIndex === 0 || layerIndex === positions.length - 1 ? 17 : 13,
       fill: layerIndex === 0 ? "#263d67" : layerIndex === positions.length - 1 ? "#254e54" : "#26345a",
       stroke: layerIndex === 0 ? "#789aff" : layerIndex === positions.length - 1 ? "#52d6d0" : "#8298ff",
-      "stroke-width": 2
+      "stroke-width": 2,
+      "data-layer": layerIndex,
+      "data-neuron": neuronIndex,
+      class: "network-neuron"
     });
     const label = svgElement("text", {
       x: point.x, y: point.y + 4, "text-anchor": "middle",
@@ -400,6 +444,7 @@ trainButton.addEventListener("click", async () => {
 
     activeModel = data.model;
     $("inspect").disabled = false;
+    $("animate").disabled = false;
     $("backprop-run").disabled = false;
     $("trace-input").value = data.inputs[0].join(",");
     $("backprop-input").value = data.inputs[0].join(",");

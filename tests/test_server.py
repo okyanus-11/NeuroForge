@@ -1,5 +1,6 @@
 import json
 import threading
+import importlib.util
 import unittest
 from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
@@ -204,6 +205,25 @@ class ServerApiTests(unittest.TestCase):
         request = Request(self.base_url + "/api/library/datasets/" + saved["id"], method="DELETE")
         with urlopen(request, timeout=5) as response:
             self.assertTrue(json.loads(response.read())["deleted"])
+
+
+    @unittest.skipUnless(importlib.util.find_spec("torch"), "PyTorch vision extra is not installed")
+    def test_image_api_trains_and_predicts_with_cnn(self):
+        images, labels = [], []
+        for label, base in (("dark", 0.1), ("light", 0.9)):
+            for index in range(8):
+                images.append([base + (index % 3) * 0.01] * 784)
+                labels.append(label)
+        trained = self.post_json("/api/train-image", {
+            "images": images, "labels": labels, "image_size": 28,
+            "epochs": 1, "batch_size": 4,
+        })
+        self.assertEqual(trained["model"]["format"], "neuroforge-cnn")
+        predicted = self.post_json("/api/predict-image", {
+            "model": trained["model"], "pixels": images[0],
+        })
+        self.assertIn(predicted["predicted_class"], ["dark", "light"])
+        self.assertAlmostEqual(sum(predicted["probabilities"].values()), 1.0, places=5)
 
 if __name__ == "__main__":
     unittest.main()

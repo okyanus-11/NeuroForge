@@ -31,3 +31,7 @@ footer{display:flex;align-items:center;gap:18px;padding:26px 2px 0;color:#657591
 .library-item span{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--text)}
 .library-item .text-button{padding:4px 7px}
 #library-list>strong{display:block;margin:12px 0 4px;color:var(--text);font-size:12px}
+
+.plain-guide{margin-top:16px;padding:13px 15px;border:1px solid var(--border);border-radius:10px;background:rgba(105,148,255,.06);color:var(--muted);font-size:12px;line-height:1.6}
+.plain-guide summary{color:var(--text);font-weight:700;cursor:pointer}
+.plain-guide p{margin:9px 0 0}

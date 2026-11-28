@@ -163,5 +163,18 @@ class ServerApiTests(unittest.TestCase):
         self.assertEqual(result["class_labels"], [2, 5, 9])
         self.assertEqual(result["model"]["class_labels"], [2, 5, 9])
 
+
+    def test_regression_training_returns_held_out_metrics(self):
+        inputs = [[i / 20, (20 - i) / 20] for i in range(40)]
+        targets = [[2 * row[0] - 3 * row[1] + 0.5] for row in inputs]
+        result = self.post_json("/api/train-regression", {
+            "custom_inputs": inputs, "custom_targets": targets,
+            "epochs": 30, "hidden_layers": [6], "learning_rate": 0.03,
+        })
+        self.assertEqual(result["task"], "regression")
+        self.assertEqual(result["model"]["activations"][-1], "linear")
+        self.assertIsNotNone(result["evaluation"]["test"])
+        self.assertIn("rmse", result["evaluation"]["test"])
+
 if __name__ == "__main__":
     unittest.main()

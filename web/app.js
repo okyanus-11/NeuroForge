@@ -587,6 +587,54 @@ function parseCustomCSV() {
 
 
 
+
+$("multi-train").addEventListener("click", async () => {
+  const button = $("multi-train"), host = $("multi-results");
+  button.disabled = true;
+  host.textContent = "Training a model that can choose between three categories…";
+  try {
+    const layers = $("multi-layers").value.split(",").map(value => Number(value.trim()));
+    if (layers.some(value => !Number.isInteger(value) || value < 1 || value > 64)) {
+      throw new Error("Hidden layers must be comma-separated whole numbers from 1 to 64.");
+    }
+    const response = await fetch("/api/train-multiclass", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({dataset: "three_class", epochs: Number($("multi-epochs").value),
+        hidden_layers: layers, learning_rate: Number($("multi-rate").value)})
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Multi-class training failed");
+    host.replaceChildren();
+    const summary = document.createElement("p");
+    summary.className = "hint";
+    summary.textContent = "Finished training · " + data.architecture.join(" → ") +
+      " · final loss " + data.loss.toFixed(4);
+    host.appendChild(summary);
+    for (const name of ["train", "validation", "test"]) {
+      const score = data.evaluation[name];
+      if (!score) continue;
+      const line = document.createElement("p");
+      line.textContent = name.toUpperCase() + " accuracy: " + (score.accuracy * 100).toFixed(1) +
+        "% · samples: " + score.sample_count;
+      host.appendChild(line);
+    }
+    const matrixTitle = document.createElement("strong");
+    matrixTitle.textContent = "Test confusion matrix (rows = actual class, columns = predicted class)";
+    host.appendChild(matrixTitle);
+    const test = data.evaluation.test;
+    const matrix = document.createElement("pre");
+    matrix.textContent = test.confusion_matrix.map((row, i) =>
+      "Class " + data.class_labels[i] + ": " + row.join("   ")).join("\n");
+    host.appendChild(matrix);
+    const note = document.createElement("p");
+    note.className = "hint";
+    note.textContent = "This is a separate multi-class trainer. Its model uses a softmax output so all class probabilities add up to 100%.";
+    host.appendChild(note);
+  } catch (error) {
+    host.textContent = error.message;
+  } finally { button.disabled = false; }
+});
+
 $("sweep").addEventListener("click", async () => {
   const button = $("sweep");
   button.disabled = true;

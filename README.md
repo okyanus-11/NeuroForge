@@ -98,9 +98,15 @@ NeuroForge/
 │   ├── datasets.py
 │   ├── demo.py
 │   ├── network.py
+│   ├── multiclass.py
+│   ├── library.py
 │   └── server.py
 ├── tests/
-│   └── test_network.py
+│   ├── test_network.py
+│   ├── test_datasets.py
+│   ├── test_multiclass.py
+│   ├── test_library.py
+│   └── test_server.py
 ├── web/
 │   ├── index.html
 │   ├── app.js

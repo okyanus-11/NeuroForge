@@ -9,7 +9,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from .datasets import (AND_INPUTS, AND_TARGETS, OR_INPUTS, OR_TARGETS, XOR_INPUTS, XOR_TARGETS, validate_binary_dataset)
-from .activations import SUPPORTED_ACTIVATIONS\nfrom .network import NeuralNetwork
+from .activations import SUPPORTED_ACTIVATIONS
+from .network import NeuralNetwork
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB_ROOT = ROOT / "web"

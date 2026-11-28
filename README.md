@@ -21,6 +21,7 @@ NeuroForge is a learning-focused project for building, training, and visualizing
 - Import custom binary-classification datasets from CSV (two inputs and one target).
 - Export trained models as portable JSON.
 - Import saved models and run predictions on new input values.
+- Inspect forward propagation with layer-by-layer weighted sums and neuron activations.
 - Live learning curve, prediction accuracy, and test predictions.
 - Built-in XOR, AND, and OR datasets.
 - Automated tests and GitHub Actions CI.
@@ -109,7 +110,8 @@ A neural network learns by adjusting numerical parameters called **weights** and
 - [x] Import custom CSV classification datasets.
 - [x] Export, load, and run inference with trained model files.
 - [ ] Add more optimizers and loss functions.
-- [ ] Add step-by-step forward/backpropagation inspection.
+- [x] Add layer-by-layer forward propagation inspection.
+- [ ] Add step-by-step backpropagation and weight-update inspection.
 
 ## License
 

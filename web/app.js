@@ -1071,3 +1071,25 @@ $("vision-predict").addEventListener("click", async () => {
       " · device: " + result.device;
   } catch (error) { host.textContent = error.message; }
 });
+
+
+$("regression-save-dataset").addEventListener("click", async () => {
+  try {
+    const data = parseRegressionCSV();
+    const name = $("library-name").value.trim() || "Regression dataset";
+    await saveLibraryItem("datasets", {name, inputs: data.custom_inputs,
+      targets: data.custom_targets, task: "regression"});
+    $("message").textContent = "Regression dataset saved locally.";
+  } catch (error) { $("message").textContent = error.message; }
+});
+
+$("multi-save-dataset").addEventListener("click", async () => {
+  try {
+    if ($("multi-dataset").value !== "custom") throw new Error("Choose Custom multi-class CSV first.");
+    const data = parseMultiCSV();
+    const name = $("library-name").value.trim() || "Multi-class dataset";
+    await saveLibraryItem("datasets", {name, inputs: data.custom_inputs,
+      targets: data.custom_labels, task: "multiclass"});
+    $("message").textContent = "Multi-class dataset saved locally.";
+  } catch (error) { $("message").textContent = error.message; }
+});

@@ -219,6 +219,10 @@ class ServerApiTests(unittest.TestCase):
             "epochs": 1, "batch_size": 4,
         })
         self.assertEqual(trained["model"]["format"], "neuroforge-cnn")
+        self.assertTrue(trained["experiment_id"])
+        with urlopen(self.base_url + "/api/experiments/" + trained["experiment_id"], timeout=5) as response:
+            run = json.loads(response.read())
+        self.assertEqual(run["model"]["format"], "neuroforge-cnn")
         predicted = self.post_json("/api/predict-image", {
             "model": trained["model"], "pixels": images[0],
         })

@@ -17,6 +17,7 @@ NeuroForge is a learning-focused project for building, training, and visualizing
 - Export and restore trained models as validated JSON files.
 - Interactive browser UI with network architecture visualization.
 - Editable multi-hidden-layer architectures (up to five hidden layers).
+- Selectable hidden-layer activations: sigmoid, tanh, ReLU, and linear.
 - Import custom binary-classification datasets from CSV (two inputs and one target).
 - Export trained models as portable JSON.
 - Live learning curve, prediction accuracy, and test predictions.

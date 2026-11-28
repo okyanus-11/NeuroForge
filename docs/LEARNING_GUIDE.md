@@ -95,9 +95,23 @@ Use **Export trained model** to save a JSON model. Load that JSON later to run i
 
 Model files contain the architecture, activation names, optimizer/loss configuration, weights, biases, and learning rate. The **My saved work** section also stores models and custom datasets on the computer running the server. Saved items remain in `data/library/` between restarts and can be loaded or deleted from the browser. This is local storage, not cloud synchronization. Optimizer running state is initialized afresh when a model is loaded for further training; the browser currently exports trained parameters for inference and inspection.
 
+## Regression
+
+Open the Regression lab and paste CSV rows in `x1,x2,target` format (at least 10 rows). The output neuron uses a linear activation, so it can predict continuous values instead of probabilities. NeuroForge reports MAE, MSE, RMSE, and R² separately for training, validation, and test partitions. Regression datasets can be saved in the local dataset library.
+
+## Residual networks and image recognition
+
+The binary and regression trainers can use a residual MLP. When adjacent hidden layers have equal widths, a skip connection carries the previous layer values forward, helping information and gradients move through deeper networks. The image recognition lab uses a residual convolutional neural network (CNN) with convolution, batch normalization, residual blocks, and global average pooling. Select a folder containing one subfolder per image class; images are resized to 28×28 grayscale. At least three images per class are required.
+
+CNN training is an optional backend: install it with `python -m pip install -e ".[vision]"`. NeuroForge automatically selects NVIDIA CUDA, Apple MPS, or CPU. The pure-Python MLP engine remains CPU-based. CNN models can be exported as JSON, saved in the local model library, reloaded, and used for image prediction.
+
+## Experiment history and dataset management
+
+Every training run and learning-rate sweep is recorded locally with its task, configuration, evaluation metrics, and sampled learning curve. Open Experiment history to inspect or delete records. Binary, regression, and multi-class CSV datasets can be saved and reused from the local library.
+
 ## Current scope and limitations
 
-- The main browser trainer uses two input features and one sigmoid output for binary classification. A separate three-class softmax trainer is available, but custom multi-class CSV datasets are supported with 3–10 integer class labels and two input features.\n- Image-specific convolutional neural networks (CNNs), GPU acceleration, and large-scale deep-learning backends are not implemented.
+- The main browser trainer uses two input features and one sigmoid output for binary classification. A separate three-class softmax trainer is available, but custom multi-class CSV datasets are supported with 3–10 integer class labels and two input features.\n- CNNs currently support small grayscale images resized to 28×28 and at most ten classes. They are intended for learning and small experiments, not large-scale production vision. GPU acceleration applies to the optional PyTorch CNN backend; the pure-Python MLP trainer runs on CPU.
 - Built-in datasets are tiny teaching examples, not real-world benchmarks.
 - The browser interface currently supports two input features and one binary output; the underlying engine supports configurable layer widths.
 - The engine is pure Python and intended for learning and small experiments, not large-scale deep learning.

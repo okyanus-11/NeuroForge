@@ -36,7 +36,7 @@ Choose an optimizer:
 - **Momentum** combines the current gradient with a moving direction from previous updates.
 - **Adam** adapts update sizes using moving averages of gradients and squared gradients.
 
-The learning rate controls how large each update is. A rate that is too high can make learning unstable; one that is too low can make it very slow.
+The learning rate controls how large each update is. A rate that is too high can make learning unstable; one that is too low can make it very slow. Set **mini-batch size** to 1 for classic online SGD, or use larger batches to average gradients across multiple examples. **L2 regularization** penalizes large weights and can help reduce overfitting.
 
 Choose a loss function:
 
@@ -53,7 +53,7 @@ The decision map is available for two-input, one-output models. Each colored cel
 
 ## 5. Understand evaluation metrics
 
-NeuroForge reports metrics using the dataset used for training. These are useful for checking whether the model learned the examples, but they are **not a substitute for evaluation on unseen data**.
+For datasets with at least 20 rows, NeuroForge makes a deterministic 70% training / 15% validation / 15% test split. The model learns only from the training partition. Validation and test metrics are calculated separately on held-out rows. Tiny built-in logic datasets remain unsplit because four examples cannot provide meaningful held-out evaluation.
 
 - **Accuracy:** fraction of classifications that are correct.
 - **Precision:** of the positive predictions, how many were correct?
@@ -87,7 +87,7 @@ x1,x2,target
 1.0,1.0,0
 ```
 
-The two input columns must contain finite numbers. The target must be 0 or 1. A header is optional. The current CSV workflow accepts 2–2000 rows.
+The two input columns must contain finite numbers. The target must be 0 or 1. A header is optional. The current CSV workflow accepts 2–2000 rows. The built-in **Concentric circles** and **Diagonal** datasets provide 200 reproducible synthetic samples each. Use **Compare optimizers** to train SGD, Momentum, and Adam on the same data and compare their loss and classification scores.
 
 ## 8. Save and reuse models
 
@@ -99,5 +99,5 @@ Model files contain the architecture, activation names, optimizer/loss configura
 
 - The browser trainer currently uses two input features and one sigmoid output for binary classification.
 - Built-in datasets are tiny teaching examples, not real-world benchmarks.
-- Reported metrics are computed on the training dataset; there is not yet a train/validation/test split.
+- The browser interface currently supports two input features and one binary output; the underlying engine supports configurable layer widths.
 - The engine is pure Python and intended for learning and small experiments, not large-scale deep learning.

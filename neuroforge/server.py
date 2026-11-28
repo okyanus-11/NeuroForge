@@ -62,10 +62,14 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
             self._static(parsed.path)
 
     def do_POST(self) -> None:
-        if urlparse(self.path).path == "/api/predict":
+        route = urlparse(self.path).path
+        if route == "/api/predict":
             self._predict()
             return
-        if urlparse(self.path).path != "/api/train":
+        if route == "/api/inspect":
+            self._inspect()
+            return
+        if route != "/api/train":
             self._json(404, {"error": "Endpoint not found"})
             return
         try:
@@ -126,6 +130,31 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 "weights": network.weights,
                 "biases": network.biases,
                 "model": network.to_dict(),
+            })
+        except (ValueError, TypeError, json.JSONDecodeError) as error:
+            self._json(400, {"error": str(error)})
+
+    def _inspect(self) -> None:
+        """Return a layer-by-layer forward propagation trace."""
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > 262_144:
+                raise ValueError("Request body must be between 1 byte and 256 KB")
+            payload = json.loads(self.rfile.read(length))
+            if not isinstance(payload, dict):
+                raise ValueError("Request body must be a JSON object")
+            network = NeuralNetwork.from_dict(payload.get("model"))
+            inputs = payload.get("inputs")
+            if not isinstance(inputs, list) or len(inputs) != network.layer_sizes[0]:
+                raise ValueError(
+                    f"Expected {network.layer_sizes[0]} input values for this model"
+                )
+            values = [float(value) for value in inputs]
+            if not all(math.isfinite(value) for value in values):
+                raise ValueError("Input values must be finite numbers")
+            self._json(200, {
+                "architecture": network.layer_sizes,
+                "trace": network.forward_trace(values),
             })
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})

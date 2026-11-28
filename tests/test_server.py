@@ -49,6 +49,21 @@ class ServerApiTests(unittest.TestCase):
         self.assertIn("precision", result["metrics"])
         self.assertEqual(len(result["predictions"]), 4)
 
+    def test_optimizer_experiment_returns_three_comparisons(self):
+        result = self.post_json("/api/experiment", {
+            "dataset": "and", "hidden_layers": [3], "epochs": 10,
+            "batch_size": 2, "l2": 0.001,
+        })
+        self.assertEqual([item["optimizer"] for item in result["results"]],
+                         ["sgd", "momentum", "adam"])
+
+    def test_training_accepts_batch_and_regularization(self):
+        result = self.post_json("/api/train", {
+            "dataset": "and", "hidden_layers": [3], "epochs": 20,
+            "batch_size": 2, "l2": 0.01,
+        })
+        self.assertEqual(result["model"]["l2"], 0.01)
+
     def test_batch_prediction_returns_one_output_per_sample(self):
         trained = self.post_json("/api/train", {
             "dataset": "and",

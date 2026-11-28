@@ -26,7 +26,7 @@ NeuroForge is a learning-focused project for building, training, and visualizing
 - Animate signals moving through the network, layer by layer.
 - Visualize 2D binary-classification decision boundaries with training samples overlaid.
 - Explore one backpropagation step, including error signals and before/after weight values.
-- Live learning curve, prediction accuracy, precision, recall, F1 score, and test predictions.
+- Live learning curve, training-set accuracy, precision, recall, F1 score, confusion counts, and per-sample predictions.
 - Built-in XOR, AND, and OR datasets.
 - Automated tests and GitHub Actions CI.
 

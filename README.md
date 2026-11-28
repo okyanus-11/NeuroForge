@@ -127,6 +127,11 @@ A neural network learns by adjusting numerical parameters called **weights** and
 - [x] Add layer-by-layer forward propagation inspection.
 - [x] Add a one-step backpropagation and weight-update playground.
 - [x] Visualize model decision boundaries for two-input binary classifiers.
+- [x] Add mini-batch training and L2 regularization.
+- [x] Add deterministic train/validation/test splitting for datasets with enough rows.
+- [x] Add held-out validation and test metrics.
+- [x] Add synthetic concentric-circle and diagonal datasets.
+- [x] Add optimizer comparison experiments.
 
 ## License
 

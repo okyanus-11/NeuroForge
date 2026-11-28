@@ -766,6 +766,7 @@ $("multi-train").addEventListener("click", async () => {
     note.className = "hint";
     note.textContent = "This is a separate multi-class trainer. Its model uses a softmax output so all class probabilities add up to 100%.";
     host.appendChild(note);
+    await refreshExperimentHistory();
   } catch (error) {
     host.textContent = error.message;
   } finally { button.disabled = false; }
@@ -917,6 +918,7 @@ trainButton.addEventListener("click", async () => {
     $("loss").textContent = data.loss.toFixed(6);
     $("epoch-count").textContent = Number($("epochs").value).toLocaleString();
     $("message").textContent = "Training complete. Hover over a connection to inspect its weight.";
+    await refreshExperimentHistory();
   } catch (error) {
     $("message").className = "message error";
     $("message").textContent = error.message;
@@ -995,6 +997,7 @@ $("regression-train").addEventListener("click", async () => {
       host.appendChild(line);
     }
     $("message").textContent = "Regression training complete. This model predicts continuous values.";
+    await refreshExperimentHistory();
   } catch (error) { host.textContent = error.message; }
   finally { button.disabled = false; }
 });
@@ -1082,6 +1085,7 @@ $("vision-train").addEventListener("click", async () => {
     }
     $("vision-predict-result").textContent = "CNN is ready. Choose an image to test it.";
     $("message").textContent = "Image classifier trained using " + result.device + ".";
+    await refreshExperimentHistory();
   } catch (error) { host.textContent = error.message; }
   finally { button.disabled = false; }
 });

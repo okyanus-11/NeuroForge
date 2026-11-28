@@ -46,3 +46,36 @@ def validate_binary_dataset(
         checked_targets.append(target_values)
 
     return checked_inputs, checked_targets
+
+
+def classification_metrics(targets: Sequence[float], predictions: Sequence[float], threshold: float = 0.5) -> dict:
+    """Calculate binary-classification metrics and confusion counts."""
+    if len(targets) == 0 or len(targets) != len(predictions):
+        raise ValueError("Targets and predictions must be non-empty and equally sized")
+    if not math.isfinite(float(threshold)) or not 0 <= threshold <= 1:
+        raise ValueError("Threshold must be between 0 and 1")
+    expected = [float(value) for value in targets]
+    actual = [float(value) for value in predictions]
+    if not all(math.isfinite(value) and value in (0.0, 1.0) for value in expected):
+        raise ValueError("Targets must contain only finite binary values")
+    if not all(math.isfinite(value) and 0 <= value <= 1 for value in actual):
+        raise ValueError("Predictions must be finite probabilities between 0 and 1")
+    truth = [value >= 0.5 for value in expected]
+    guessed = [value >= threshold for value in actual]
+    tp = sum(a and p for a, p in zip(truth, guessed))
+    tn = sum((not a) and (not p) for a, p in zip(truth, guessed))
+    fp = sum((not a) and p for a, p in zip(truth, guessed))
+    fn = sum(a and (not p) for a, p in zip(truth, guessed))
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return {
+        "accuracy": (tp + tn) / len(expected),
+        "precision": precision,
+        "recall": recall,
+        "f1": f1,
+        "true_positive": tp,
+        "true_negative": tn,
+        "false_positive": fp,
+        "false_negative": fn,
+    }

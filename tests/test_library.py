@@ -68,12 +68,14 @@ class LibraryTests(unittest.TestCase):
             library.delete_item("datasets", saved["id"])
 
     def test_experiment_history_round_trip(self):
+        model = NeuralNetwork([2, 3, 1], activations=["tanh", "linear"]).to_dict()
         saved = library.save_experiment("Test run", "regression",
-            {"epochs": 20}, {"test": {"rmse": 0.12}}, [1.0, 0.5, 0.2])
+            {"epochs": 20}, {"test": {"rmse": 0.12}}, [1.0, 0.5, 0.2], model=model)
         try:
             loaded = library.load_item("experiments", saved["id"])
             self.assertEqual(loaded["task"], "regression")
             self.assertEqual(loaded["history"], [1.0, 0.5, 0.2])
+            self.assertEqual(loaded["model"]["format"], "neuroforge-model")
         finally:
             library.delete_item("experiments", saved["id"])
 

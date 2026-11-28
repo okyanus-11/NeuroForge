@@ -1127,3 +1127,18 @@ $("multi-save-dataset").addEventListener("click", async () => {
     $("message").textContent = "Multi-class dataset saved locally.";
   } catch (error) { $("message").textContent = error.message; }
 });
+
+
+$("vision-save-dataset").addEventListener("click", async () => {
+  const host = $("vision-results");
+  try {
+    const files = Array.from($("vision-files").files || []);
+    if (files.length) activeVisionDataset = await collectVisionFolder(files, host);
+    if (!activeVisionDataset) throw new Error("Choose an image folder first.");
+    const name = $("library-name").value.trim() || "Image dataset";
+    await saveLibraryItem("datasets", {name, task: "image_classification",
+      inputs: activeVisionDataset.images, targets: activeVisionDataset.labels,
+      image_size: activeVisionDataset.image_size});
+    $("message").textContent = "Image dataset saved locally and can be reused later.";
+  } catch (error) { host.textContent = error.message; }
+});

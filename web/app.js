@@ -492,6 +492,8 @@ trainButton.addEventListener("click", async () => {
         hidden_activation: $("activation").value,
         epochs: Number($("epochs").value),
         learning_rate: Number($("rate").value),
+        optimizer: $("optimizer").value,
+        loss: $("loss-function").value,
         ...customData
       })
     });

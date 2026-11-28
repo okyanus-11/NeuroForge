@@ -153,6 +153,14 @@ async function refreshExperimentHistory() {
             const isVision = activeModel.format === "neuroforge-cnn";
             const isMulti = activeModel.format === "neuroforge-multiclass";
             $("save-model").disabled = false;
+            $("export").disabled = false;
+            $("export").onclick = () => {
+              const blob = new Blob([JSON.stringify(activeModel, null, 2)], {type: "application/json"});
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = url; link.download = "neuroforge-model.json"; link.click();
+              URL.revokeObjectURL(url);
+            };
             $("predict").disabled = isVision;
             $("vision-predict").disabled = !isVision;
             $("inspect").disabled = isVision || isMulti;

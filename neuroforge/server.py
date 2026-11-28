@@ -65,6 +65,9 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         route = urlparse(self.path).path
+        if route == "/api/experiment":
+            self._experiment()
+            return
         if route == "/api/predict":
             self._predict()
             return
@@ -171,6 +174,65 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 "biases": network.biases,
                 "model": network.to_dict(),
             })
+        except (ValueError, TypeError, json.JSONDecodeError) as error:
+            self._json(400, {"error": str(error)})
+
+
+    def _experiment(self) -> None:
+        """Compare SGD, Momentum, and Adam on identical data and settings."""
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > 262_144:
+                raise ValueError("Request body must be between 1 byte and 256 KB")
+            payload = json.loads(self.rfile.read(length))
+            if not isinstance(payload, dict):
+                raise ValueError("Request body must be a JSON object")
+            dataset_name = payload.get("dataset", "xor")
+            if dataset_name == "custom":
+                inputs, targets = validate_binary_dataset(payload.get("custom_inputs"), payload.get("custom_targets"))
+            elif dataset_name in DATASETS:
+                inputs, targets = DATASETS[dataset_name]
+            else:
+                raise ValueError("Unknown dataset")
+            hidden = payload.get("hidden_layers", [4])
+            if not isinstance(hidden, list) or not 1 <= len(hidden) <= 5 or any(not isinstance(v, int) or not 1 <= v <= 32 for v in hidden):
+                raise ValueError("Invalid hidden-layer configuration")
+            epochs = int(payload.get("epochs", 1000))
+            batch_size = int(payload.get("batch_size", 1))
+            rate = float(payload.get("learning_rate", 0.1))
+            l2 = float(payload.get("l2", 0.0))
+            loss_name = payload.get("loss", "mse")
+            activation = payload.get("hidden_activation", "sigmoid")
+            if not 1 <= epochs <= 10000 or not 1 <= batch_size <= len(inputs):
+                raise ValueError("Epochs or batch size is outside the supported range")
+            if not math.isfinite(rate) or not 0.001 <= rate <= 5 or not math.isfinite(l2) or not 0 <= l2 <= 10:
+                raise ValueError("Invalid learning rate or L2 strength")
+            if activation not in SUPPORTED_ACTIVATIONS or loss_name not in ("mse", "binary_cross_entropy"):
+                raise ValueError("Invalid activation or loss")
+            partitions = split_binary_dataset(inputs, targets, seed=7) if len(inputs) >= 20 else {
+                "train": (inputs, targets), "validation": ([], []), "test": ([], [])
+            }
+            train_x, train_y = partitions["train"]
+            results = []
+            for optimizer in ("sgd", "momentum", "adam"):
+                suggested_rate = rate if "learning_rate" in payload else {"sgd": 0.8, "momentum": 0.1, "adam": 0.03}[optimizer]
+                model = NeuralNetwork([2, *hidden, 1],
+                    activations=[activation] * len(hidden) + ["sigmoid"],
+                    learning_rate=suggested_rate, seed=7, optimizer=optimizer,
+                    loss=loss_name, l2=l2)
+                history = model.train(train_x, train_y, epochs=epochs, batch_size=min(batch_size, len(train_x)))
+                scored = {}
+                for name in ("train", "validation", "test"):
+                    part_x, part_y = partitions[name]
+                    if part_x:
+                        probs = [model.predict(row)[0] for row in part_x]
+                        scored[name] = classification_metrics([row[0] for row in part_y], probs)
+                    else:
+                        scored[name] = None
+                results.append({"optimizer": optimizer, "learning_rate": suggested_rate,
+                    "final_loss": history[-1], "metrics": scored, "model": model.to_dict()})
+            self._json(200, {"results": results,
+                "split_sizes": {name: len(partitions[name][0]) for name in ("train", "validation", "test")}})
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})
 

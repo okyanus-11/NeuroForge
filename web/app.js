@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 const trainButton = $("train");
 let importedModel = null;
 let activeModel = null;
+let trainingSamples = [];
 
 $("rate").addEventListener("input", () => {
   $("rate-value").textContent = Number($("rate").value).toFixed(2);
@@ -31,6 +32,8 @@ $("model-file").addEventListener("change", async (event) => {
     $("inspect").disabled = false;
     $("animate").disabled = false;
     $("backprop-run").disabled = false;
+    $("boundary-run").disabled = false;
+    trainingSamples = [];
     $("backprop-input").value = (importedModel.layer_sizes[0] === 2 ? "0,1" : Array(importedModel.layer_sizes[0]).fill("0").join(","));
     $("backprop-target").value = Array(importedModel.layer_sizes[importedModel.layer_sizes.length - 1]).fill("1").join(",");
     $("predict-result").className = "message";
@@ -42,6 +45,7 @@ $("model-file").addEventListener("change", async (event) => {
     $("inspect").disabled = true;
     $("animate").disabled = true;
     $("backprop-run").disabled = true;
+    $("boundary-run").disabled = true;
     $("predict-result").className = "message error";
     $("predict-result").textContent = error.message;
   }
@@ -143,6 +147,59 @@ async function inspectInput() {
 }
 
 $("inspect").addEventListener("click", inspectInput);
+
+async function generateDecisionBoundary() {
+  if (!activeModel || activeModel.layer_sizes[0] !== 2 || activeModel.layer_sizes.at(-1) !== 1) {
+    $("boundary-status").textContent = "Decision maps currently require a model with two inputs and one output.";
+    return;
+  }
+  const button = $("boundary-run");
+  button.disabled = true;
+  $("boundary-status").textContent = "Evaluating the input space…";
+  try {
+    const samples = trainingSamples.length ? trainingSamples : [[0,0],[0,1],[1,0],[1,1]];
+    const minX = Math.min(...samples.map(p => p[0])), maxX = Math.max(...samples.map(p => p[0]));
+    const minY = Math.min(...samples.map(p => p[1])), maxY = Math.max(...samples.map(p => p[1]));
+    const padX = Math.max((maxX - minX) * 0.12, 0.1), padY = Math.max((maxY - minY) * 0.12, 0.1);
+    const bounds = {x0:minX-padX, x1:maxX+padX, y0:minY-padY, y1:maxY+padY};
+    const grid = 42, points = [];
+    for (let row=0; row<grid; row++) for (let col=0; col<grid; col++) {
+      points.push([
+        bounds.x0 + (col + .5) / grid * (bounds.x1 - bounds.x0),
+        bounds.y1 - (row + .5) / grid * (bounds.y1 - bounds.y0)
+      ]);
+    }
+    const response = await fetch("/api/predict-batch", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:activeModel, inputs:points})
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Decision map failed");
+    const canvas = $("boundary"), ctx = canvas.getContext("2d"), cell = canvas.width / grid;
+    data.predictions.forEach((prediction,index) => {
+      const confidence = Math.max(0,Math.min(1,prediction[0]));
+      const col=index%grid, row=Math.floor(index/grid);
+      const shade=Math.round(35+confidence*100);
+      ctx.fillStyle = "rgb(" + Math.round(18+confidence*28) + "," + shade + "," + Math.round(42+confidence*95) + ")";
+      ctx.fillRect(col*cell,row*cell,Math.ceil(cell),Math.ceil(cell));
+    });
+    trainingSamples.forEach((sample,index) => {
+      const x=(sample[0]-bounds.x0)/(bounds.x1-bounds.x0)*canvas.width;
+      const y=(bounds.y1-sample[1])/(bounds.y1-bounds.y0)*canvas.height;
+      const target = window.trainingTargets?.[index] ?? 0;
+      ctx.beginPath(); ctx.arc(x,y,6,0,Math.PI*2);
+      ctx.fillStyle = target >= .5 ? "#e9fbff" : "#fff0d9";
+      ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle="#09101e"; ctx.stroke();
+    });
+    $("boundary-status").textContent = "Map generated from " + points.length.toLocaleString() + " model predictions. Each dot is a training example.";
+  } catch (error) {
+    $("boundary-status").className = "message error";
+    $("boundary-status").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+$("boundary-run").addEventListener("click", generateDecisionBoundary);
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -443,6 +500,10 @@ trainButton.addEventListener("click", async () => {
     if (!response.ok) throw new Error(data.error || "Training failed");
 
     activeModel = data.model;
+    trainingSamples = data.inputs;
+    window.trainingTargets = data.targets;
+    $("boundary-run").disabled = false;
+    $("boundary-status").className = "message";
     $("inspect").disabled = false;
     $("animate").disabled = false;
     $("backprop-run").disabled = false;
@@ -452,6 +513,7 @@ trainButton.addEventListener("click", async () => {
     drawNetwork(data);
     drawChart(data.history);
     showResults(data);
+    await generateDecisionBoundary();
 
     $("export").disabled = false;
     $("export").onclick = () => {

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
+import math
 import random
+from pathlib import Path
 from typing import Sequence
 
 from .activations import SUPPORTED_ACTIVATIONS, activate, derivative
@@ -49,6 +52,82 @@ class NeuralNetwork:
                 for _ in range(fan_out)
             ])
             self.biases.append([0.0 for _ in range(fan_out)])
+
+    def to_dict(self) -> dict:
+        """Return a JSON-serializable snapshot of this trained network."""
+        return {
+            "format": "neuroforge-model",
+            "version": 1,
+            "layer_sizes": self.layer_sizes[:],
+            "activations": self.activations[:],
+            "learning_rate": self.learning_rate,
+            "weights": self.weights,
+            "biases": self.biases,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "NeuralNetwork":
+        """Restore a network from a validated model dictionary."""
+        if not isinstance(data, dict) or data.get("format") != "neuroforge-model":
+            raise ValueError("Not a NeuroForge model file")
+        if data.get("version") != 1:
+            raise ValueError("Unsupported NeuroForge model version")
+
+        network = cls(
+            layer_sizes=data.get("layer_sizes", []),
+            activations=data.get("activations"),
+            learning_rate=data.get("learning_rate", 0.5),
+            seed=0,
+        )
+        weights = data.get("weights")
+        biases = data.get("biases")
+        if not isinstance(weights, list) or not isinstance(biases, list):
+            raise ValueError("Model weights and biases must be lists")
+        if len(weights) != len(network.layer_sizes) - 1 or len(biases) != len(weights):
+            raise ValueError("Model layer data does not match its architecture")
+
+        checked_weights = []
+        checked_biases = []
+        for index, (matrix, bias_row) in enumerate(zip(weights, biases)):
+            fan_in = network.layer_sizes[index]
+            fan_out = network.layer_sizes[index + 1]
+            if not isinstance(matrix, list) or len(matrix) != fan_out:
+                raise ValueError("Invalid weight matrix shape")
+            if not isinstance(bias_row, list) or len(bias_row) != fan_out:
+                raise ValueError("Invalid bias vector shape")
+            layer_matrix = []
+            for row in matrix:
+                if not isinstance(row, list) or len(row) != fan_in:
+                    raise ValueError("Invalid weight row shape")
+                values = [float(value) for value in row]
+                if not all(math.isfinite(value) for value in values):
+                    raise ValueError("Model parameters must be finite numbers")
+                layer_matrix.append(values)
+            layer_biases = [float(value) for value in bias_row]
+            if not all(math.isfinite(value) for value in layer_biases):
+                raise ValueError("Model parameters must be finite numbers")
+            checked_weights.append(layer_matrix)
+            checked_biases.append(layer_biases)
+
+        network.weights = checked_weights
+        network.biases = checked_biases
+        return network
+
+    def save(self, path: str | Path) -> None:
+        """Save the model as a portable, human-readable JSON file."""
+        Path(path).write_text(
+            json.dumps(self.to_dict(), indent=2, allow_nan=False) + "\\n",
+            encoding="utf-8",
+        )
+
+    @classmethod
+    def load(cls, path: str | Path) -> "NeuralNetwork":
+        """Load a model previously written with save()."""
+        try:
+            data = json.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise ValueError(f"Could not read NeuroForge model: {error}") from error
+        return cls.from_dict(data)
 
     def _forward(self, inputs: Vector) -> tuple[list[list[float]], list[list[float]]]:
         if len(inputs) != self.layer_sizes[0]:

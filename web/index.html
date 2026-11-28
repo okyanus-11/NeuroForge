@@ -174,7 +174,7 @@
             <div><label for="vision-batch">Batch size</label><input id="vision-batch" type="number" min="1" max="128" value="16"></div>
           </div>
           <label for="vision-rate">Learning rate</label><input id="vision-rate" type="number" min="0.00001" max="0.1" step="0.0001" value="0.001">
-          <button id="vision-train" class="secondary">Train image classifier</button>
+          <div class="field-row"><button id="vision-train" class="secondary">Train image classifier</button><button id="vision-save-dataset" class="text-button">Save image dataset</button></div>
           <div id="vision-results" class="trace-output"><p class="empty">Image training requires the optional PyTorch package.</p></div>
           <divider color="subtle"/>
           <label for="vision-predict-file">Try one image with the active CNN</label>

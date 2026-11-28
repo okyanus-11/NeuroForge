@@ -9,7 +9,7 @@ NeuroForge is a learning-focused project for building, training, and visualizing
 🚧 Early development — the first working browser laboratory is available.
 
 ### Features
-- Fully connected feed-forward neural networks implemented in pure Python.\n- A separate softmax-based multi-class trainer with categorical cross-entropy, class probabilities, and per-class confusion matrices.
+- Fully connected feed-forward neural networks implemented in pure Python.\n- A separate softmax-based multi-class trainer with categorical cross-entropy, custom CSV input, class probabilities, and per-class confusion matrices (3–10 classes).
 - Forward propagation and backpropagation.
 - Sigmoid, tanh, ReLU, and linear activation functions.
 - Mean squared error and binary cross-entropy loss.

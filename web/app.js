@@ -1,4 +1,99 @@
 const $ = (id) => document.getElementById(id);
+async function refreshLibrary() {
+  const host = $("library-list");
+  try {
+    const response = await fetch("/api/library");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not load library");
+    host.replaceChildren();
+    for (const [kind, items] of [["models", data.models], ["datasets", data.datasets]]) {
+      const heading = document.createElement("strong");
+      heading.textContent = kind === "models" ? "Saved models" : "Saved datasets";
+      host.appendChild(heading);
+      if (!items.length) {
+        const empty = document.createElement("p");
+        empty.className = "hint";
+        empty.textContent = "Nothing saved yet.";
+        host.appendChild(empty);
+      }
+      items.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "library-item";
+        const name = document.createElement("span");
+        name.textContent = item.name;
+        const load = document.createElement("button");
+        load.className = "text-button";
+        load.textContent = kind === "models" ? "Load" : "Use";
+        load.addEventListener("click", async () => {
+          const result = await fetch("/api/library/" + kind + "/" + item.id);
+          const record = await result.json();
+          if (!result.ok) { host.textContent = record.error; return; }
+          if (kind === "models") {
+            activeModel = record.model;
+            $("predict").disabled = false;
+            $("inspect").disabled = false;
+            $("animate").disabled = false;
+            $("backprop-run").disabled = false;
+            $("save-model").disabled = false;
+            drawNetwork({architecture: activeModel.layer_sizes, weights: activeModel.weights});
+            $("predict-result").textContent = "Loaded " + item.name + ". Enter an input and run a prediction.";
+          } else {
+            $("dataset").value = "custom";
+            $("custom-dataset").hidden = false;
+            $("csv-data").value = ["x1,x2,target", ...record.inputs.map((x, i) => [...x, record.targets[i][0]].join(","))].join("\n");
+          }
+        });
+        const remove = document.createElement("button");
+        remove.className = "text-button";
+        remove.textContent = "Delete";
+        remove.addEventListener("click", async () => {
+          const result = await fetch("/api/library/" + kind + "/" + item.id, {method: "DELETE"});
+          if (!result.ok) { const error = await result.json(); host.textContent = error.error; return; }
+          refreshLibrary();
+        });
+        row.append(name, load, remove);
+        host.appendChild(row);
+      });
+    }
+  } catch (error) { host.textContent = error.message; }
+}
+
+async function saveLibraryItem(kind, payload) {
+  const response = await fetch("/api/library/" + kind, {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Save failed");
+  await refreshLibrary();
+  return data;
+}
+
+$("save-model").addEventListener("click", async () => {
+  if (!activeModel) return;
+  try {
+    const name = $("library-name").value.trim() || "Untitled model";
+    await saveLibraryItem("models", {name, model: activeModel});
+    $("message").textContent = "Model saved in your local NeuroForge library.";
+  } catch (error) { $("message").textContent = error.message; }
+});
+
+$("save-dataset").addEventListener("click", async () => {
+  if ($("dataset").value !== "custom") {
+    $("message").textContent = "Choose Custom CSV dataset and load your data first.";
+    return;
+  }
+  try {
+    const data = parseCustomCSV();
+    const name = $("library-name").value.trim() || "Untitled dataset";
+    await saveLibraryItem("datasets", {name, ...data});
+    $("message").textContent = "Dataset saved in your local NeuroForge library.";
+  } catch (error) { $("message").textContent = error.message; }
+});
+
+refreshLibrary();
+
+
 const trainButton = $("train");
 let importedModel = null;
 let activeModel = null;
@@ -34,6 +129,7 @@ $("model-file").addEventListener("change", async (event) => {
     importedModel = JSON.parse(await file.text());
     if (importedModel.format !== "neuroforge-model") throw new Error("This is not a NeuroForge model file.");
     activeModel = importedModel;
+    $("save-model").disabled = false;
     $("predict").disabled = false;
     $("inspect").disabled = false;
     $("animate").disabled = false;
@@ -559,6 +655,7 @@ trainButton.addEventListener("click", async () => {
     if (!response.ok) throw new Error(data.error || "Training failed");
 
     activeModel = data.model;
+    $("save-model").disabled = false;
     trainingSamples = data.inputs;
     window.trainingTargets = data.targets;
     $("boundary-run").disabled = false;

@@ -97,7 +97,7 @@ Model files contain the architecture, activation names, optimizer/loss configura
 
 ## Current scope and limitations
 
-- The main browser trainer uses two input features and one sigmoid output for binary classification. A separate three-class softmax trainer is available, but arbitrary class counts and multi-class CSV import are not yet exposed in the interface.\n- Image-specific convolutional neural networks (CNNs), GPU acceleration, and large-scale deep-learning backends are not implemented.
+- The main browser trainer uses two input features and one sigmoid output for binary classification. A separate three-class softmax trainer is available, but custom multi-class CSV datasets are supported with 3–10 integer class labels and two input features.\n- Image-specific convolutional neural networks (CNNs), GPU acceleration, and large-scale deep-learning backends are not implemented.
 - Built-in datasets are tiny teaching examples, not real-world benchmarks.
 - The browser interface currently supports two input features and one binary output; the underlying engine supports configurable layer widths.
 - The engine is pure Python and intended for learning and small experiments, not large-scale deep learning.

@@ -191,6 +191,7 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 optimizer=optimizer,
                 loss=loss_name,
                 l2=l2,
+                residual=payload.get("residual", False),
             )
             history = network.train(train_inputs, train_targets, epochs=epochs, batch_size=min(batch_size, len(train_inputs)))
             predictions = [network.predict(sample)[0] for sample in train_inputs]
@@ -207,7 +208,8 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
             run = library.save_experiment("Binary · " + dataset_name, "binary",
                 {"dataset": dataset_name, "architecture": network.layer_sizes,
                  "optimizer": optimizer, "learning_rate": learning_rate,
-                 "loss": loss_name, "epochs": epochs, "batch_size": batch_size, "l2": l2},
+                 "loss": loss_name, "epochs": epochs, "batch_size": batch_size, "l2": l2,
+                 "residual": network.residual},
                 evaluation, history[::stride])
             self._json(200, {
                 "experiment_id": run["id"],
@@ -307,7 +309,7 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 model = NeuralNetwork([2, *hidden, 1],
                     activations=[activation] * len(hidden) + ["sigmoid"],
                     learning_rate=suggested_rate, seed=7, optimizer=optimizer,
-                    loss=loss_name, l2=l2)
+                    loss=loss_name, l2=l2, residual=payload.get("residual", False))
                 history = model.train(train_x, train_y, epochs=epochs, batch_size=min(batch_size, len(train_x)))
                 scored = {}
                 for name in ("train", "validation", "test"):
@@ -365,7 +367,7 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                     model = NeuralNetwork([2, *hidden, 1],
                         activations=[activation] * len(hidden) + ["sigmoid"],
                         learning_rate=rate, seed=7, optimizer=optimizer,
-                        loss=loss_name, l2=l2)
+                        loss=loss_name, l2=l2, residual=payload.get("residual", False))
                     history = model.train(train_x, train_y, epochs=epochs,
                                           batch_size=min(batch_size, len(train_x)))
                     scores = {}
@@ -483,7 +485,8 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
             train_x, train_y = partitions["train"]
             model = NeuralNetwork([2, *hidden, 1],
                 activations=["tanh"] * len(hidden) + ["linear"],
-                learning_rate=rate, seed=7, optimizer=optimizer, loss="mse", l2=l2)
+                learning_rate=rate, seed=7, optimizer=optimizer, loss="mse", l2=l2,
+                residual=payload.get("residual", False))
             history = model.train(train_x, train_y, epochs=epochs,
                                   batch_size=min(batch_size, len(train_x)))
             evaluation = {}
@@ -494,7 +497,8 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
             stride = max(1, len(history) // 250)
             run = library.save_experiment("Regression experiment", "regression",
                 {"architecture": model.layer_sizes, "optimizer": optimizer,
-                 "epochs": epochs, "learning_rate": rate, "batch_size": batch_size, "l2": l2},
+                 "epochs": epochs, "learning_rate": rate, "batch_size": batch_size, "l2": l2,
+                 "residual": model.residual},
                 evaluation, history[::stride])
             self._json(200, {"experiment_id": run["id"], "task": "regression", "model": model.to_dict(),
                 "architecture": model.layer_sizes, "history": history[::stride],

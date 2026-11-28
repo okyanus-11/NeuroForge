@@ -37,6 +37,15 @@ async function refreshLibrary() {
             $("backprop-run").disabled = isMulti;
             $("boundary-run").disabled = isMulti;
             $("save-model").disabled = false;
+            $("export").disabled = false;
+            $("export").onclick = () => {
+              const blob = new Blob([JSON.stringify(activeModel, null, 2)], {type: "application/json"});
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = url; link.download = "neuroforge-model.json"; link.click();
+              URL.revokeObjectURL(url);
+            };
+            if (isMulti) $("predict-input").value = "0.5,0.5";
             drawNetwork({architecture: activeModel.layer_sizes, weights: activeModel.weights});
             $("predict-result").textContent = "Loaded " + item.name + ". Enter an input and run a prediction.";
           } else {
@@ -656,6 +665,14 @@ $("multi-train").addEventListener("click", async () => {
     host.appendChild(matrix);
     activeModel = data.model;
     $("save-model").disabled = false;
+    $("export").disabled = false;
+    $("export").onclick = () => {
+      const blob = new Blob([JSON.stringify(activeModel, null, 2)], {type: "application/json"});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = "neuroforge-model.json"; link.click();
+      URL.revokeObjectURL(url);
+    };
     $("inspect").disabled = true;
     $("animate").disabled = true;
     $("backprop-run").disabled = true;

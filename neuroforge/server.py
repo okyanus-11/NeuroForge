@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 from .datasets import (AND_INPUTS, AND_TARGETS, OR_INPUTS, OR_TARGETS, XOR_INPUTS, XOR_TARGETS, classification_metrics, validate_binary_dataset, split_binary_dataset, make_synthetic_dataset)
 from .activations import SUPPORTED_ACTIVATIONS
 from .network import NeuralNetwork
+from . import library
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB_ROOT = ROOT / "web"
@@ -60,6 +61,18 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/api/health":
             self._json(200, {"status": "ok", "name": "NeuroForge"})
+        elif parsed.path == "/api/library":
+            self._json(200, {"datasets": library.list_items("datasets"),
+                             "models": library.list_items("models")})
+        elif parsed.path.startswith("/api/library/"):
+            try:
+                parts = parsed.path.strip("/").split("/")
+                if len(parts) != 4 or parts[2] not in ("datasets", "models"):
+                    raise ValueError("Invalid library path")
+                item = library.load_item(parts[2], parts[3])
+                self._json(200, item)
+            except ValueError as error:
+                self._json(404, {"error": str(error)})
         else:
             self._static(parsed.path)
 
@@ -67,6 +80,9 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
         route = urlparse(self.path).path
         if route == "/api/experiment":
             self._experiment()
+            return
+        if route.startswith("/api/library/"):
+            self._library_save(route)
             return
         if route == "/api/predict":
             self._predict()
@@ -177,6 +193,40 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})
 
+
+
+    def _read_json(self, maximum: int = 1_048_576) -> dict:
+        length = int(self.headers.get("Content-Length", "0"))
+        if length <= 0 or length > maximum:
+            raise ValueError("Invalid request body size")
+        payload = json.loads(self.rfile.read(length))
+        if not isinstance(payload, dict):
+            raise ValueError("Request body must be a JSON object")
+        return payload
+
+    def _library_save(self, route: str) -> None:
+        try:
+            payload = self._read_json()
+            if route == "/api/library/datasets":
+                item = library.save_dataset(payload.get("name"), payload.get("inputs"),
+                                             payload.get("targets"))
+            elif route == "/api/library/models":
+                item = library.save_model(payload.get("name"), payload.get("model"))
+            else:
+                raise ValueError("Unknown library collection")
+            self._json(201, item)
+        except (ValueError, TypeError, json.JSONDecodeError) as error:
+            self._json(400, {"error": str(error)})
+
+    def do_DELETE(self) -> None:
+        parts = urlparse(self.path).path.strip("/").split("/")
+        try:
+            if len(parts) != 4 or parts[:2] != ["api", "library"]:
+                raise ValueError("Invalid library path")
+            library.delete_item(parts[2], parts[3])
+            self._json(200, {"deleted": True})
+        except ValueError as error:
+            self._json(404, {"error": str(error)})
 
     def _experiment(self) -> None:
         """Compare SGD, Momentum, and Adam on identical data and settings."""

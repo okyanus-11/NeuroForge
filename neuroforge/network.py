@@ -25,6 +25,7 @@ class NeuralNetwork:
         optimizer: str = "sgd",
         loss: str = "mse",
         l2: float = 0.0,
+        residual: bool = False,
     ) -> None:
         if len(layer_sizes) < 2 or any(
             not isinstance(size, int) or size <= 0 for size in layer_sizes
@@ -41,6 +42,9 @@ class NeuralNetwork:
         if invalid:
             raise ValueError(f"Unsupported activations: {sorted(invalid)}")
 
+        if not isinstance(residual, bool):
+            raise ValueError("residual must be a boolean")
+        self.residual = residual
         self.layer_sizes = list(layer_sizes)
         self.activations = list(activations)
         if optimizer not in ("sgd", "momentum", "adam"):
@@ -80,6 +84,7 @@ class NeuralNetwork:
             "optimizer": self.optimizer,
             "loss": self.loss_name,
             "l2": self.l2,
+            "residual": self.residual,
             "layer_sizes": self.layer_sizes[:],
             "activations": self.activations[:],
             "learning_rate": self.learning_rate,
@@ -103,6 +108,7 @@ class NeuralNetwork:
             optimizer=data.get("optimizer", "sgd"),
             loss=data.get("loss", "mse"),
             l2=data.get("l2", 0.0),
+            residual=data.get("residual", False),
         )
         weights = data.get("weights")
         biases = data.get("biases")
@@ -162,13 +168,15 @@ class NeuralNetwork:
         values = [[float(value) for value in inputs]]
         pre_activations: list[list[float]] = []
 
-        for layer_weights, layer_biases, activation_name in zip(
+        for layer_index, (layer_weights, layer_biases, activation_name) in enumerate(zip(
             self.weights, self.biases, self.activations
-        ):
+        )):
             previous = values[-1]
             z_values = [
                 sum(weight * value for weight, value in zip(row, previous)) + bias
-                for row, bias in zip(layer_weights, layer_biases)
+                + (previous[neuron] if self.residual and layer_index < len(self.weights) - 1
+                   and len(previous) == len(layer_weights) else 0.0)
+                for neuron, (row, bias) in enumerate(zip(layer_weights, layer_biases))
             ]
             pre_activations.append(z_values)
             values.append([activate(activation_name, z) for z in z_values])
@@ -198,6 +206,8 @@ class NeuralNetwork:
                 "activation": activation_name,
                 "weighted_sums": z_values[:],
                 "values": outputs[:],
+                "skip_connection": bool(self.residual and index < len(self.weights)
+                    and self.layer_sizes[index - 1] == self.layer_sizes[index]),
             })
         return trace
 
@@ -400,6 +410,8 @@ class NeuralNetwork:
             current=[]
             for ni,z in enumerate(z_values[li]):
                 downstream=sum(self.weights[li+1][n][ni]*deltas[li+1][n] for n in range(len(deltas[li+1])))
+                if self.residual and li + 1 < last and self.layer_sizes[li + 1] == self.layer_sizes[li + 2]:
+                    downstream += deltas[li + 1][ni]
                 current.append(downstream*derivative(self.activations[li],z,values[li+1][ni]))
             deltas[li]=current
         gw=[]; gb=[]

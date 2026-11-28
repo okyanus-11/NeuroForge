@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from .datasets import (AND_INPUTS, AND_TARGETS, OR_INPUTS, OR_TARGETS, XOR_INPUTS, XOR_TARGETS, classification_metrics, validate_binary_dataset)
+from .datasets import (AND_INPUTS, AND_TARGETS, OR_INPUTS, OR_TARGETS, XOR_INPUTS, XOR_TARGETS, classification_metrics, validate_binary_dataset, split_binary_dataset)
 from .activations import SUPPORTED_ACTIVATIONS
 from .network import NeuralNetwork
 
@@ -106,6 +106,8 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
             learning_rate = float(payload.get("learning_rate", 0.8))
             optimizer = payload.get("optimizer", "sgd")
             loss_name = payload.get("loss", "mse")
+            batch_size = int(payload.get("batch_size", 1))
+            l2 = float(payload.get("l2", 0.0))
             if optimizer not in ("sgd", "momentum", "adam"):
                 raise ValueError("Optimizer must be sgd, momentum, or adam")
             if loss_name not in ("mse", "binary_cross_entropy"):
@@ -114,6 +116,8 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 raise ValueError("Epochs must be between 1 and 50000")
             if not math.isfinite(learning_rate) or not 0.001 <= learning_rate <= 5:
                 raise ValueError("Learning rate must be between 0.001 and 5")
+            if not math.isfinite(l2) or not 0 <= l2 <= 10:
+                raise ValueError("L2 strength must be between 0 and 10")
 
             if dataset_name == "custom":
                 inputs, targets = validate_binary_dataset(
@@ -122,6 +126,13 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 )
             else:
                 inputs, targets = DATASETS[dataset_name]
+            if not 1 <= batch_size <= len(inputs):
+                raise ValueError("Batch size must be between 1 and the dataset size")
+            if dataset_name == "custom" and len(inputs) >= 20:
+                partitions = split_binary_dataset(inputs, targets, seed=7)
+            else:
+                partitions = {"train": (inputs, targets), "validation": ([], []), "test": ([], [])}
+            train_inputs, train_targets = partitions["train"]
             network = NeuralNetwork(
                 [2, *hidden_layers, 1],
                 activations=[hidden_activation] * len(hidden_layers) + ["sigmoid"],
@@ -129,17 +140,28 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 seed=7,
                 optimizer=optimizer,
                 loss=loss_name,
+                l2=l2,
             )
-            history = network.train(inputs, targets, epochs=epochs)
-            predictions = [network.predict(sample)[0] for sample in inputs]
-            metrics = classification_metrics([row[0] for row in targets], predictions)
+            history = network.train(train_inputs, train_targets, epochs=epochs, batch_size=min(batch_size, len(train_inputs)))
+            predictions = [network.predict(sample)[0] for sample in train_inputs]
+            metrics = classification_metrics([row[0] for row in train_targets], predictions)
+            evaluation = {}
+            for name in ("train", "validation", "test"):
+                part_inputs, part_targets = partitions[name]
+                if part_inputs:
+                    part_predictions = [network.predict(sample)[0] for sample in part_inputs]
+                    evaluation[name] = classification_metrics([row[0] for row in part_targets], part_predictions)
+                else:
+                    evaluation[name] = None
             stride = max(1, len(history) // 250)
             self._json(200, {
                 "dataset": dataset_name,
                 "architecture": network.layer_sizes,
                 "predictions": predictions,
-                "inputs": inputs,
-                "targets": [row[0] for row in targets],
+                "inputs": train_inputs,
+                "targets": [row[0] for row in train_targets],
+                "evaluation": evaluation,
+                "split_sizes": {name: len(partitions[name][0]) for name in ("train", "validation", "test")},
                 "loss": history[-1],
                 "metrics": metrics,
                 "history": history[::stride],

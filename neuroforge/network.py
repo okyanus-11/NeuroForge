@@ -24,6 +24,7 @@ class NeuralNetwork:
         seed: int | None = None,
         optimizer: str = "sgd",
         loss: str = "mse",
+        l2: float = 0.0,
     ) -> None:
         if len(layer_sizes) < 2 or any(
             not isinstance(size, int) or size <= 0 for size in layer_sizes
@@ -48,7 +49,10 @@ class NeuralNetwork:
             raise ValueError("loss must be mse or binary_cross_entropy")
         self.learning_rate = float(learning_rate)
         self.optimizer = optimizer
+        if not math.isfinite(float(l2)) or l2 < 0:
+            raise ValueError("l2 must be a finite non-negative number")
         self.loss_name = loss
+        self.l2 = float(l2)
         self._step = 0
         self._velocity_w = []
         self._velocity_b = []
@@ -75,6 +79,7 @@ class NeuralNetwork:
             "version": 1,
             "optimizer": self.optimizer,
             "loss": self.loss_name,
+            "l2": self.l2,
             "layer_sizes": self.layer_sizes[:],
             "activations": self.activations[:],
             "learning_rate": self.learning_rate,
@@ -97,6 +102,7 @@ class NeuralNetwork:
             seed=0,
             optimizer=data.get("optimizer", "sgd"),
             loss=data.get("loss", "mse"),
+            l2=data.get("l2", 0.0),
         )
         weights = data.get("weights")
         biases = data.get("biases")
@@ -367,26 +373,82 @@ class NeuralNetwork:
         self._apply_gradients(gradients_w, gradients_b)
         return loss
 
+    def _sample_gradients(self, inputs: Vector, targets: Vector):
+        """Return loss and un-applied gradients for one sample."""
+        if len(targets) != self.layer_sizes[-1]:
+            raise ValueError(f"Expected {self.layer_sizes[-1]} targets, received {len(targets)}")
+        values, z_values = self._forward(inputs)
+        expected = [float(value) for value in targets]
+        prediction = values[-1]
+        if self.loss_name == "binary_cross_entropy":
+            if self.activations[-1] != "sigmoid":
+                raise ValueError("Binary cross-entropy requires a sigmoid output activation")
+            if any(value < 0 or value > 1 for value in expected):
+                raise ValueError("Binary cross-entropy targets must be between 0 and 1")
+        loss = self._loss(prediction, expected)
+        count = len(expected)
+        deltas = [[] for _ in self.weights]
+        last = len(self.weights) - 1
+        if self.loss_name == "binary_cross_entropy":
+            deltas[last] = [(a-y)/count for a,y in zip(prediction,expected)]
+        else:
+            deltas[last] = [
+                (2.0/count)*(a-y)*derivative(self.activations[last],z,a)
+                for a,y,z in zip(prediction,expected,z_values[last])
+            ]
+        for li in range(last-1,-1,-1):
+            current=[]
+            for ni,z in enumerate(z_values[li]):
+                downstream=sum(self.weights[li+1][n][ni]*deltas[li+1][n] for n in range(len(deltas[li+1])))
+                current.append(downstream*derivative(self.activations[li],z,values[li+1][ni]))
+            deltas[li]=current
+        gw=[]; gb=[]
+        for li, layer_delta in enumerate(deltas):
+            previous=values[li]
+            gw.append([[delta*value for value in previous] for delta in layer_delta])
+            gb.append(layer_delta[:])
+        return loss,gw,gb
+
     def train(
         self,
         inputs: Sequence[Vector],
         targets: Sequence[Vector],
         epochs: int = 1_000,
         shuffle: bool = True,
+        batch_size: int = 1,
     ) -> list[float]:
-        """Train over a dataset and return mean loss for each epoch."""
+        """Train with mini-batch gradient descent and optional L2 weight decay."""
         if not inputs or len(inputs) != len(targets):
             raise ValueError("inputs and targets must be non-empty and equally sized")
         if epochs <= 0:
             raise ValueError("epochs must be positive")
+        if not isinstance(batch_size,int) or not 1 <= batch_size <= len(inputs):
+            raise ValueError("batch_size must be between 1 and the dataset size")
 
-        indices = list(range(len(inputs)))
-        history: list[float] = []
+        indices=list(range(len(inputs)))
+        history=[]
         for _ in range(epochs):
             if shuffle:
                 self._random.shuffle(indices)
-            total_loss = 0.0
-            for index in indices:
-                total_loss += self.train_sample(inputs[index], targets[index])
-            history.append(total_loss / len(indices))
+            epoch_loss=0.0
+            for start in range(0,len(indices),batch_size):
+                batch=indices[start:start+batch_size]
+                sum_w=[[[0.0 for _ in row] for row in layer] for layer in self.weights]
+                sum_b=[[0.0 for _ in row] for row in self.biases]
+                for index in batch:
+                    loss,gw,gb=self._sample_gradients(inputs[index],targets[index])
+                    epoch_loss+=loss
+                    for li in range(len(sum_w)):
+                        for ni in range(len(sum_w[li])):
+                            sum_b[li][ni]+=gb[li][ni]
+                            for wi in range(len(sum_w[li][ni])):
+                                sum_w[li][ni][wi]+=gw[li][ni][wi]
+                scale=1.0/len(batch)
+                for li in range(len(sum_w)):
+                    for ni,row in enumerate(sum_w[li]):
+                        for wi in range(len(row)):
+                            row[wi]=row[wi]*scale+self.l2*self.weights[li][ni][wi]
+                    sum_b[li]=[value*scale for value in sum_b[li]]
+                self._apply_gradients(sum_w,sum_b)
+            history.append(epoch_loss/len(indices))
         return history

@@ -89,7 +89,11 @@ x1,x2,target
 
 The two input columns must contain finite numbers. The target must be 0 or 1. A header is optional. The current CSV workflow accepts 2–2000 rows. The built-in **Concentric circles** and **Diagonal** datasets provide 200 reproducible synthetic samples each. Use **Compare optimizers** to train SGD, Momentum, and Adam on the same data and compare their loss and classification scores.
 
-## 8. Compare learning rates\n\nUse **Find a good learning rate** to run a small experiment: it trains SGD, Momentum, and Adam at five learning-rate values around your selected rate. The table ranks the strongest combinations first, using test F1 when a test partition exists. It is a quick search, not a guarantee of the globally best settings.\n\n## 9. Save and reuse models
+## 8. Compare learning rates
+
+Use **Find a good learning rate** to run a small experiment: it trains SGD, Momentum, and Adam at five learning-rate values around your selected rate. The table ranks the strongest combinations first, using test F1 when a test partition exists. It is a quick search, not a guarantee of the globally best settings.
+
+## 9. Save and reuse models
 
 Use **Export trained model** to save a JSON model. Load that JSON later to run inference, inspect its forward pass, animate signals, or explore a backpropagation step.
 
@@ -111,7 +115,8 @@ Every training run and learning-rate sweep is recorded locally with its task, co
 
 ## Current scope and limitations
 
-- The main browser trainer uses two input features and one sigmoid output for binary classification. A separate three-class softmax trainer is available, but custom multi-class CSV datasets are supported with 3–10 integer class labels and two input features.\n- CNNs currently support small grayscale images resized to 28×28 and at most ten classes. They are intended for learning and small experiments, not large-scale production vision. GPU acceleration applies to the optional PyTorch CNN backend; the pure-Python MLP trainer runs on CPU.
+- The main browser trainer uses two input features and one sigmoid output for binary classification. A separate softmax trainer supports generated and custom CSV datasets with 3–10 integer class labels and two input features.
+- CNNs currently support small grayscale images resized to 28×28 and at most ten classes. They are intended for learning and small experiments, not large-scale production vision. GPU acceleration applies to the optional PyTorch CNN backend; the pure-Python MLP trainer runs on CPU.
 - Built-in datasets are tiny teaching examples, not real-world benchmarks.
-- The browser interface currently supports two input features and one binary output; the underlying engine supports configurable layer widths.
+- The tabular browser trainers currently use two input features. Binary and regression tasks use one output; multi-class tasks use one softmax output per class.
 - The engine is pure Python and intended for learning and small experiments, not large-scale deep learning.

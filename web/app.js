@@ -165,8 +165,9 @@ function parseCustomCSV() {
   }
 
   const rows = lines.map((line, index) => {
-    const values = line.split(",").map(value => Number(value.trim()));
-    if (values.length !== 3 || !values.every(Number.isFinite)) {
+    const cells = line.split(",").map(value => value.trim());
+    const values = cells.map(value => Number(value));
+    if (values.length !== 3 || cells.some(value => value === "") || !values.every(Number.isFinite)) {
       throw new Error("CSV row " + (index + 1) + " must contain three finite numbers: x1,x2,target");
     }
     return values;

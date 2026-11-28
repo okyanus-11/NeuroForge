@@ -52,6 +52,12 @@ async function refreshLibrary() {
             $("predict-result").textContent = isVision
               ? "Loaded CNN image classifier. Choose an image below to classify it."
               : "Loaded " + item.name + ". Enter an input and run a prediction.";
+          } else if (record.task === "regression") {
+            $("regression-csv").value = ["x1,x2,target", ...record.inputs.map((x, i) => [...x, record.targets[i][0]].join(","))].join("\n");
+          } else if (record.task === "multiclass") {
+            $("multi-dataset").value = "custom";
+            $("multi-custom").hidden = false;
+            $("multi-csv").value = ["x1,x2,class", ...record.inputs.map((x, i) => [...x, record.targets[i]].join(","))].join("\n");
           } else {
             $("dataset").value = "custom";
             $("custom-dataset").hidden = false;
@@ -101,12 +107,52 @@ $("save-dataset").addEventListener("click", async () => {
   try {
     const data = parseCustomCSV();
     const name = $("library-name").value.trim() || "Untitled dataset";
-    await saveLibraryItem("datasets", {name, inputs: data.custom_inputs, targets: data.custom_targets});
+    await saveLibraryItem("datasets", {name, inputs: data.custom_inputs, targets: data.custom_targets, task: "binary"});
     $("message").textContent = "Dataset saved in your local NeuroForge library.";
   } catch (error) { $("message").textContent = error.message; }
 });
 
+async function refreshExperimentHistory() {
+  const host = $("experiment-history");
+  if (!host) return;
+  try {
+    const response = await fetch("/api/experiments");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not load experiment history");
+    host.replaceChildren();
+    if (!data.experiments.length) {
+      host.textContent = "No experiments recorded yet. Training runs are saved automatically.";
+      return;
+    }
+    data.experiments.slice(0, 12).forEach(item => {
+      const row = document.createElement("div");
+      row.className = "library-item";
+      const name = document.createElement("span");
+      name.textContent = item.name + (item.task ? " · " + item.task : "");
+      const view = document.createElement("button");
+      view.className = "text-button"; view.textContent = "Details";
+      view.addEventListener("click", async () => {
+        const result = await fetch("/api/experiments/" + item.id);
+        const record = await result.json();
+        const details = document.createElement("pre");
+        details.className = "experiment-details";
+        details.textContent = JSON.stringify({config: record.config, metrics: record.metrics}, null, 2);
+        host.querySelectorAll(".experiment-details").forEach(node => node.remove());
+        row.after(details);
+      });
+      const remove = document.createElement("button");
+      remove.className = "text-button"; remove.textContent = "Delete";
+      remove.addEventListener("click", async () => {
+        await fetch("/api/experiments/" + item.id, {method: "DELETE"});
+        refreshExperimentHistory();
+      });
+      row.append(name, view, remove); host.appendChild(row);
+    });
+  } catch (error) { host.textContent = error.message; }
+}
+
 refreshLibrary();
+refreshExperimentHistory();
 
 
 const trainButton = $("train");
@@ -142,20 +188,26 @@ $("model-file").addEventListener("change", async (event) => {
   if (!file) return;
   try {
     importedModel = JSON.parse(await file.text());
-    if (!["neuroforge-model", "neuroforge-multiclass"].includes(importedModel.format)) throw new Error("This is not a NeuroForge model file.");
+    if (!["neuroforge-model", "neuroforge-multiclass", "neuroforge-cnn"].includes(importedModel.format)) throw new Error("This is not a NeuroForge model file.");
     activeModel = importedModel;
     $("save-model").disabled = false;
-    $("predict").disabled = false;
     const isMulti = importedModel.format === "neuroforge-multiclass";
-    $("inspect").disabled = isMulti;
-    $("animate").disabled = isMulti;
-    $("backprop-run").disabled = isMulti;
-    $("boundary-run").disabled = isMulti;
+    const isVision = importedModel.format === "neuroforge-cnn";
+    $("predict").disabled = isVision;
+    $("vision-predict").disabled = !isVision;
+    $("inspect").disabled = isMulti || isVision;
+    $("animate").disabled = isMulti || isVision;
+    $("backprop-run").disabled = isMulti || isVision;
+    $("boundary-run").disabled = isMulti || isVision;
+    $("save-model").disabled = false;
+    $("export").disabled = false;
     trainingSamples = [];
-    $("backprop-input").value = (importedModel.layer_sizes[0] === 2 ? "0,1" : Array(importedModel.layer_sizes[0]).fill("0").join(","));
-    $("backprop-target").value = Array(importedModel.layer_sizes[importedModel.layer_sizes.length - 1]).fill("1").join(",");
+    if (!isVision) {
+      $("backprop-input").value = (importedModel.layer_sizes[0] === 2 ? "0,1" : Array(importedModel.layer_sizes[0]).fill("0").join(","));
+      $("backprop-target").value = Array(importedModel.layer_sizes[importedModel.layer_sizes.length - 1]).fill("1").join(",");
+    }
     $("predict-result").className = "message";
-    $("predict-result").textContent = "Model loaded. Enter inputs and run a prediction.";
+    $("predict-result").textContent = isVision ? "CNN loaded. Choose an image to classify it." : "Model loaded. Enter inputs and run a prediction.";
   } catch (error) {
     importedModel = null;
     activeModel = null;

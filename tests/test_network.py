@@ -1,4 +1,3 @@
-import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -24,6 +23,19 @@ class NeuralNetworkTests(unittest.TestCase):
         predictions = [network.predict(sample)[0] for sample in XOR_INPUTS]
         for prediction, target in zip(predictions, [0.0, 1.0, 1.0, 0.0]):
             self.assertEqual(prediction >= 0.5, target == 1.0)
+
+    def test_network_supports_multiple_hidden_layers(self):
+        network = NeuralNetwork(
+            [2, 5, 3, 1],
+            activations=["tanh", "relu", "sigmoid"],
+            seed=9,
+        )
+        self.assertEqual(len(network.predict([0.0, 1.0])), 1)
+        self.assertEqual(network.layer_sizes, [2, 5, 3, 1])
+
+    def test_rejects_non_finite_learning_rate(self):
+        with self.assertRaises(ValueError):
+            NeuralNetwork([2, 1], learning_rate=float("nan"))
 
     def test_rejects_wrong_input_size(self):
         network = NeuralNetwork([2, 1], seed=1)

@@ -137,8 +137,29 @@ async function refreshExperimentHistory() {
         const details = document.createElement("pre");
         details.className = "experiment-details";
         details.textContent = JSON.stringify({config: record.config, metrics: record.metrics}, null, 2);
-        host.querySelectorAll(".experiment-details").forEach(node => node.remove());
+        host.querySelectorAll(".experiment-details,.experiment-load").forEach(node => node.remove());
         row.after(details);
+        if (record.model) {
+          const restore = document.createElement("button");
+          restore.className = "text-button experiment-load";
+          restore.textContent = "Load this run's model";
+          restore.addEventListener("click", () => {
+            activeModel = record.model;
+            const isVision = activeModel.format === "neuroforge-cnn";
+            const isMulti = activeModel.format === "neuroforge-multiclass";
+            $("save-model").disabled = false;
+            $("predict").disabled = isVision;
+            $("vision-predict").disabled = !isVision;
+            $("inspect").disabled = isVision || isMulti;
+            $("animate").disabled = isVision || isMulti;
+            $("backprop-run").disabled = isVision || isMulti;
+            $("boundary-run").disabled = isVision || isMulti;
+            if (!isVision) drawNetwork({architecture: activeModel.layer_sizes, weights: activeModel.weights});
+            $("predict-result").textContent = "Restored model from experiment: " + item.name;
+            $("vision-predict-result").textContent = "Restored CNN from experiment: " + item.name;
+          });
+          details.after(restore);
+        }
       });
       const remove = document.createElement("button");
       remove.className = "text-button"; remove.textContent = "Delete";

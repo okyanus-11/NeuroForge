@@ -12,7 +12,8 @@ NeuroForge is a learning-focused project for building, training, and visualizing
 - Fully connected feed-forward neural networks implemented in pure Python.
 - Forward propagation and backpropagation.
 - Sigmoid, tanh, ReLU, and linear activation functions.
-- Mean squared error and stochastic gradient descent.
+- Mean squared error and binary cross-entropy loss.
+- SGD, Momentum, and Adam optimizers with configurable learning rates.
 - Reproducible initialization and training.
 - Export and restore trained models as validated JSON files.
 - Interactive browser UI with network architecture visualization.
@@ -112,7 +113,8 @@ A neural network learns by adjusting numerical parameters called **weights** and
 - [x] Support deeper network architectures.
 - [x] Import custom CSV classification datasets.
 - [x] Export, load, and run inference with trained model files.
-- [ ] Add more optimizers and loss functions.
+- [x] Add SGD, Momentum, and Adam optimizers.
+- [x] Add mean squared error and binary cross-entropy losses.
 - [x] Add layer-by-layer forward propagation inspection.
 - [x] Add a one-step backpropagation and weight-update playground.
 - [x] Visualize model decision boundaries for two-input binary classifiers.

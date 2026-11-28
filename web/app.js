@@ -457,6 +457,11 @@ function showResults(data) {
   $("f1-score").textContent = (data.metrics.f1 * 100).toFixed(1) + "%";
   $("confusion-summary").textContent = "Confusion matrix — TP: " + data.metrics.true_positive + " · TN: " + data.metrics.true_negative + " · FP: " + data.metrics.false_positive + " · FN: " + data.metrics.false_negative + ". Metrics are calculated on the training dataset.";
   $("loss-label").textContent = data.model.loss === "binary_cross_entropy" ? "BINARY CROSS-ENTROPY" : "MEAN SQUARED ERROR";
+  const heldOut = ["validation", "test"].filter(name => data.evaluation?.[name]);
+  $("evaluation-summary").textContent = heldOut.length
+    ? heldOut.map(name => name.toUpperCase() + " — accuracy " + (data.evaluation[name].accuracy * 100).toFixed(1) +
+      "% · F1 " + (data.evaluation[name].f1 * 100).toFixed(1) + "% · n=" + data.split_sizes[name]).join("   |   ")
+    : "No held-out split for this tiny dataset. Use a custom CSV with at least 20 rows to measure generalization.";
 }
 
 function parseCustomCSV() {
@@ -505,6 +510,8 @@ trainButton.addEventListener("click", async () => {
         learning_rate: Number($("rate").value),
         optimizer: $("optimizer").value,
         loss: $("loss-function").value,
+        batch_size: Number($("batch-size").value),
+        l2: Number($("l2").value),
         ...customData
       })
     });

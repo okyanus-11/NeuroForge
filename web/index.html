@@ -105,6 +105,15 @@
           <div id="trace-output" class="trace-output"><p class="empty">Train or load a model, then inspect an input.</p></div>
         </section>
 
+        <section class="panel boundary-panel">
+          <div class="panel-heading"><span class="step">06</span><h2>Decision boundary</h2><span class="pill">2D CLASSIFICATION MAP</span></div>
+          <p class="hint">Explore how the model classifies the input space. Brighter regions indicate a stronger prediction for class 1; darker regions indicate class 0.</p>
+          <button id="boundary-run" class="secondary" disabled>Generate decision map</button>
+          <div class="boundary-wrap"><canvas id="boundary" width="420" height="420" aria-label="Neural network decision boundary map"></canvas></div>
+          <p id="boundary-status" class="message">Train or load a model to generate its decision map.</p>
+          <div class="boundary-legend"><span><i class="class-zero"></i> Class 0</span><span><i class="class-one"></i> Class 1</span><span>○ Training sample</span></div>
+        </section>
+
         <section class="panel backprop-panel">
           <div class="panel-heading"><span class="step">06</span><h2>Backpropagation playground</h2><span class="pill">ONE LEARNING STEP</span></div>
           <p class="hint">Choose one example and let the network practise once. It compares its guess with the answer, sends an error signal backward, and slightly adjusts its weights.</p>
@@ -117,7 +126,7 @@
         </section>
 
         <section class="panel results-panel">
-          <div class="panel-heading"><span class="step">07</span><h2>Test predictions</h2></div>
+          <div class="panel-heading"><span class="step">08</span><h2>Test predictions</h2></div>
           <div class="table-wrap"><table><thead><tr><th>INPUT A</th><th>INPUT B</th><th>EXPECTED</th><th>NETWORK OUTPUT</th><th>RESULT</th></tr></thead><tbody id="results"><tr><td colspan="5" class="empty">No training results yet.</td></tr></tbody></table></div>
         </section>
       </div>

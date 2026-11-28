@@ -187,6 +187,7 @@
           <p class="hint">Classification chooses a category. Regression predicts a continuous number, such as a measurement or price estimate. Paste x1,x2,target data below.</p>
           <label for="regression-csv">Regression CSV <span class="label-note">x1,x2,target · at least 10 rows</span></label>
           <textarea id="regression-csv" rows="6" spellcheck="false" placeholder="x1,x2,target&#10;0.1,0.2,0.3&#10;0.2,0.4,0.2&#10;..."></textarea>
+          <button id="regression-sample" class="text-button" type="button">Load generated regression example</button>
           <div class="field-row">
             <div><label for="regression-epochs">Epochs</label><input id="regression-epochs" type="number" min="1" max="20000" value="1000"></div>
             <div><label for="regression-layers">Hidden layers</label><input id="regression-layers" type="text" value="8,6"></div>

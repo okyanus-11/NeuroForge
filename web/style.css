@@ -35,3 +35,5 @@ footer{display:flex;align-items:center;gap:18px;padding:26px 2px 0;color:#657591
 .plain-guide{margin-top:16px;padding:13px 15px;border:1px solid var(--border);border-radius:10px;background:rgba(105,148,255,.06);color:var(--muted);font-size:12px;line-height:1.6}
 .plain-guide summary{color:var(--text);font-weight:700;cursor:pointer}
 .plain-guide p{margin:9px 0 0}
+
+.multiclass-panel{padding:20px 22px}.multiclass-panel>#multi-train{margin-top:12px}.multiclass-panel pre{overflow:auto;padding:12px;background:rgba(105,148,255,.06);border-radius:8px;color:var(--text);font-size:12px}

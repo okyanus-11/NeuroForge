@@ -586,6 +586,50 @@ function parseCustomCSV() {
 }
 
 
+
+$("sweep").addEventListener("click", async () => {
+  const button = $("sweep");
+  button.disabled = true;
+  $("experiment-results").textContent = "Testing 15 combinations. This may take a little while…";
+  try {
+    let customData = {};
+    if ($("dataset").value === "custom") customData = parseCustomCSV();
+    const response = await fetch("/api/sweep", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        dataset: $("dataset").value,
+        hidden_layers: $("layers").value.split(",").map(value => Number(value.trim())),
+        hidden_activation: $("activation").value,
+        epochs: Math.min(Number($("epochs").value), 5000),
+        batch_size: Number($("batch-size").value),
+        learning_rate: Number($("rate").value),
+        l2: Number($("l2").value),
+        loss: $("loss-function").value,
+        ...customData
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Sweep failed");
+    $("experiment-results").replaceChildren();
+    const intro = document.createElement("p");
+    intro.textContent = "Best combinations first · " + data.results.length + " runs · rates: " + data.rates_tested.join(", ");
+    $("experiment-results").appendChild(intro);
+    data.results.slice(0, 8).forEach((item, index) => {
+      const line = document.createElement("p");
+      const score = item.metrics[data.score_partition];
+      line.textContent = (index + 1) + ". " + item.optimizer.toUpperCase() +
+        " · learning rate " + item.learning_rate + " · loss " + item.final_loss.toFixed(5) +
+        (score ? " · " + data.score_partition + " F1 " + (score.f1 * 100).toFixed(1) + "%" : "");
+      $("experiment-results").appendChild(line);
+    });
+  } catch (error) {
+    $("experiment-results").className = "message error";
+    $("experiment-results").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
 $("compare").addEventListener("click", async () => {
   const button = $("compare");
   button.disabled = true;

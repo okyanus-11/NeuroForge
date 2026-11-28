@@ -23,6 +23,7 @@ NeuroForge is a learning-focused project for building, training, and visualizing
 - Import saved models and run predictions on new input values.
 - Inspect forward propagation with layer-by-layer weighted sums and neuron activations.
 - Animate signals moving through the network, layer by layer.
+- Visualize 2D binary-classification decision boundaries with training samples overlaid.
 - Explore one backpropagation step, including error signals and before/after weight values.
 - Live learning curve, prediction accuracy, and test predictions.
 - Built-in XOR, AND, and OR datasets.
@@ -114,6 +115,7 @@ A neural network learns by adjusting numerical parameters called **weights** and
 - [ ] Add more optimizers and loss functions.
 - [x] Add layer-by-layer forward propagation inspection.
 - [x] Add a one-step backpropagation and weight-update playground.
+- [x] Visualize model decision boundaries for two-input binary classifiers.
 
 ## License
 

@@ -45,6 +45,14 @@ class VisionValidationTests(unittest.TestCase):
         prediction = predict_cnn(result["model"], images[0])
         self.assertIn(prediction["predicted_class"], ["dark", "bright"])
         self.assertAlmostEqual(sum(prediction["probabilities"].values()), 1.0, places=5)
+        from neuroforge import library
+        saved = library.save_model("CNN round trip", result["model"])
+        try:
+            restored = library.load_item("models", saved["id"])["model"]
+            repeated = predict_cnn(restored, images[0])
+            self.assertEqual(repeated["predicted_class"], prediction["predicted_class"])
+        finally:
+            library.delete_item("models", saved["id"])
 
 if __name__ == "__main__":
     unittest.main()

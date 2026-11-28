@@ -1,0 +1,118 @@
+const $ = (id) => document.getElementById(id);
+const trainButton = $("train");
+$("rate").addEventListener("input", () => $("rate-value").textContent = Number($("rate").value).toFixed(2));
+
+function svgElement(name, attrs = {}) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+  return node;
+}
+
+function drawNetwork(data) {
+  const svg = $("network");
+  svg.replaceChildren();
+  const width = 720, height = 330, top = 35, bottom = 285;
+  const sizes = data.architecture;
+  const xPositions = sizes.map((_, i) => 80 + i * (560 / (sizes.length - 1)));
+  const positions = sizes.map((count, layer) => {
+    const gap = (bottom - top) / Math.max(count - 1, 1);
+    return Array.from({length: count}, (_, i) => ({x:xPositions[layer], y:count === 1 ? 160 : top + i * gap}));
+  });
+
+  for (let layer = 0; layer < data.weights.length; layer++) {
+    data.weights[layer].forEach((row, destination) => {
+      row.forEach((weight, source) => {
+        const a = positions[layer][source], b = positions[layer + 1][destination];
+        const line = svgElement("line", {
+          x1:a.x, y1:a.y, x2:b.x, y2:b.y,
+          stroke:weight >= 0 ? "#52d6d0" : "#ff7185",
+          "stroke-width":Math.max(1, Math.min(5, Math.abs(weight) * 3)),
+          opacity:.35 + Math.min(.55, Math.abs(weight) * .35)
+        });
+        const title = svgElement("title");
+        title.textContent = "Weight: " + weight.toFixed(4);
+        line.appendChild(title); svg.appendChild(line);
+      });
+    });
+  }
+  positions.forEach((layer, layerIndex) => layer.forEach((point, neuronIndex) => {
+    const circle = svgElement("circle", {
+      cx:point.x, cy:point.y, r:layerIndex === 0 || layerIndex === positions.length - 1 ? 17 : 13,
+      fill:layerIndex === 0 ? "#263d67" : layerIndex === positions.length - 1 ? "#254e54" : "#26345a",
+      stroke:layerIndex === 0 ? "#789aff" : layerIndex === positions.length - 1 ? "#52d6d0" : "#8298ff",
+      "stroke-width":2
+    });
+    const label = svgElement("text", {x:point.x,y:point.y+4,"text-anchor":"middle",fill:"#edf3ff","font-size":10,"font-weight":700});
+    label.textContent = layerIndex === 0 ? "x" + (neuronIndex + 1) : layerIndex === positions.length - 1 ? "y" : "h" + (neuronIndex + 1);
+    svg.append(circle, label);
+  }));
+  $("architecture").textContent = sizes.join(" — ");
+}
+
+function drawChart(history) {
+  const canvas = $("chart"), ctx = canvas.getContext("2d");
+  const ratio = window.devicePixelRatio || 1;
+  const width = canvas.clientWidth, height = 150;
+  canvas.width = width * ratio; canvas.height = height * ratio;
+  ctx.scale(ratio, ratio); ctx.clearRect(0, 0, width, height);
+  const pad = {left:42,right:12,top:12,bottom:24};
+  const max = Math.max(...history, 0.001), min = 0;
+  ctx.strokeStyle = "#263653"; ctx.lineWidth = 1;
+  for(let i=0;i<=4;i++){
+    const y=pad.top+(height-pad.top-pad.bottom)*i/4;
+    ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(width-pad.right,y);ctx.stroke();
+    ctx.fillStyle="#8494b1";ctx.font="10px system-ui";ctx.fillText((max*(1-i/4)).toFixed(3),2,y+3);
+  }
+  ctx.beginPath();
+  history.forEach((value,index)=>{
+    const x=pad.left+(width-pad.left-pad.right)*index/Math.max(1,history.length-1);
+    const y=pad.top+(height-pad.top-pad.bottom)*(1-value/max);
+    if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle="#69d4d0";ctx.lineWidth=2.5;ctx.stroke();
+  ctx.lineTo(width-pad.right,height-pad.bottom);ctx.lineTo(pad.left,height-pad.bottom);ctx.closePath();
+  ctx.fillStyle="rgba(82,214,208,.08)";ctx.fill();
+  ctx.fillStyle="#8494b1";ctx.font="10px system-ui";ctx.fillText("TRAINING PROGRESS →",pad.left,height-5);
+}
+
+function showResults(data) {
+  const body = $("results"); body.replaceChildren();
+  let correct = 0;
+  data.predictions.forEach((prediction,index)=>{
+    const expected = data.targets[index], isCorrect = (prediction >= .5) === (expected >= .5);
+    if(isCorrect) correct++;
+    const row = document.createElement("tr");
+    [index < 2 ? 0 : 1, index % 2, expected.toFixed(0), prediction.toFixed(4)].forEach(value=>{
+      const cell=document.createElement("td");cell.textContent=value;row.appendChild(cell);
+    });
+    const result=document.createElement("td");result.textContent=isCorrect?"✓ CORRECT":"✕ INCORRECT";
+    result.className=isCorrect?"good":"bad";row.appendChild(result);body.appendChild(row);
+  });
+  $("accuracy").textContent = Math.round(correct/data.targets.length*100)+"%";
+}
+
+trainButton.addEventListener("click", async () => {
+  trainButton.disabled = true; trainButton.textContent = "Training…";
+  $("message").className = "message"; $("message").textContent = "The network is learning. Crunching the numbers…";
+  try {
+    const response = await fetch("/api/train", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        dataset:$("dataset").value,
+        hidden_neurons:Number($("neurons").value),
+        epochs:Number($("epochs").value),
+        learning_rate:Number($("rate").value)
+      })
+    });
+    const data = await response.json();
+    if(!response.ok) throw new Error(data.error || "Training failed");
+    drawNetwork(data); drawChart(data.history); showResults(data);
+    $("loss").textContent = data.loss.toFixed(6);
+    $("epoch-count").textContent = Number($("epochs").value).toLocaleString();
+    $("message").textContent = "Training complete. Hover over a connection to inspect its weight.";
+  } catch(error) {
+    $("message").className = "message error"; $("message").textContent = error.message;
+  } finally {
+    trainButton.disabled = false; trainButton.innerHTML = "<span>▶</span> Train network";
+  }
+});

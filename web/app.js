@@ -5,8 +5,8 @@ let activeModel = null;
 let trainingSamples = [];
 
 $("optimizer").addEventListener("change", () => {
-  if ($("optimizer").value === "adam" && Number($("rate").value) > 0.1) $("rate").value = "0.03";
-  if ($("optimizer").value === "sgd" && Number($("rate").value) < 0.05) $("rate").value = "0.8";
+  const defaults = {sgd: "0.8", momentum: "0.1", adam: "0.03"};
+  $("rate").value = defaults[$("optimizer").value];
   $("rate-value").textContent = Number($("rate").value).toFixed(3);
 });
 
@@ -455,6 +455,8 @@ function showResults(data) {
   $("precision").textContent = (data.metrics.precision * 100).toFixed(1) + "%";
   $("recall").textContent = (data.metrics.recall * 100).toFixed(1) + "%";
   $("f1-score").textContent = (data.metrics.f1 * 100).toFixed(1) + "%";
+  $("confusion-summary").textContent = "Confusion matrix — TP: " + data.metrics.true_positive + " · TN: " + data.metrics.true_negative + " · FP: " + data.metrics.false_positive + " · FN: " + data.metrics.false_negative + ". Metrics are calculated on the training dataset.";
+  $("loss-label").textContent = data.model.loss === "binary_cross_entropy" ? "BINARY CROSS-ENTROPY" : "MEAN SQUARED ERROR";
 }
 
 function parseCustomCSV() {

@@ -451,7 +451,10 @@ function showResults(data) {
     body.appendChild(row);
   });
 
-  $("accuracy").textContent = Math.round(correct / data.targets.length * 100) + "%";
+  $("accuracy").textContent = Math.round(data.metrics.accuracy * 100) + "%";
+  $("precision").textContent = (data.metrics.precision * 100).toFixed(1) + "%";
+  $("recall").textContent = (data.metrics.recall * 100).toFixed(1) + "%";
+  $("f1-score").textContent = (data.metrics.f1 * 100).toFixed(1) + "%";
 }
 
 function parseCustomCSV() {

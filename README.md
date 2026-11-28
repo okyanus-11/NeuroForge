@@ -33,7 +33,9 @@ cd NeuroForge
 python -m neuroforge.server
 ```
 
-Open **http://127.0.0.1:8000** in your browser.\n\nFor custom datasets, select **Custom CSV dataset** and upload or paste a CSV with three columns: `x1,x2,target`. Include a header row if desired. Each target must be `0` or `1`, and the file can contain 2–2000 data rows.
+Open **http://127.0.0.1:8000** in your browser.
+
+For custom datasets, select **Custom CSV dataset** and upload or paste a CSV with three columns: `x1,x2,target`. Include a header row if desired. Each target must be `0` or `1`, and the file can contain 2–2000 data rows.
 
 To run the terminal XOR demonstration:
 
@@ -101,9 +103,9 @@ A neural network learns by adjusting numerical parameters called **weights** and
 - [x] Train a network to solve XOR.
 - [x] Build a browser-based visualization laboratory.
 - [x] Add built-in logic datasets and training metrics.
-- [x] Support deeper network architectures.\n- [x] Import custom CSV classification datasets.
+- [x] Support deeper network architectures.
+- [x] Import custom CSV classification datasets.
 - [x] Export and load trained model files.
-- [ ] Add more optimizers and loss functions.
 - [ ] Add more optimizers and loss functions.
 - [ ] Add step-by-step forward/backpropagation inspection.
 

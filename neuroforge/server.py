@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from .datasets import (AND_INPUTS, AND_TARGETS, OR_INPUTS, OR_TARGETS, XOR_INPUTS, XOR_TARGETS, classification_metrics, validate_binary_dataset, split_binary_dataset)
+from .datasets import (AND_INPUTS, AND_TARGETS, OR_INPUTS, OR_TARGETS, XOR_INPUTS, XOR_TARGETS, classification_metrics, validate_binary_dataset, split_binary_dataset, make_synthetic_dataset)
 from .activations import SUPPORTED_ACTIVATIONS
 from .network import NeuralNetwork
 
@@ -18,6 +18,8 @@ DATASETS = {
     "xor": (XOR_INPUTS, XOR_TARGETS),
     "and": (AND_INPUTS, AND_TARGETS),
     "or": (OR_INPUTS, OR_TARGETS),
+    "circles": make_synthetic_dataset("circles"),
+    "diagonal": make_synthetic_dataset("diagonal"),
 }
 
 
@@ -87,7 +89,7 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 raise ValueError("Request body must be a JSON object")
             dataset_name = payload.get("dataset", "xor")
             if dataset_name not in (*DATASETS, "custom"):
-                raise ValueError("Dataset must be xor, and, or or custom")
+                raise ValueError("Dataset must be xor, and, or, circles, diagonal, or custom")
             hidden_layers = payload.get("hidden_layers")
             if hidden_layers is None:
                 hidden_layers = [int(payload.get("hidden_neurons", 4))]
@@ -128,7 +130,7 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 inputs, targets = DATASETS[dataset_name]
             if not 1 <= batch_size <= len(inputs):
                 raise ValueError("Batch size must be between 1 and the dataset size")
-            if dataset_name == "custom" and len(inputs) >= 20:
+            if len(inputs) >= 20:
                 partitions = split_binary_dataset(inputs, targets, seed=7)
             else:
                 partitions = {"train": (inputs, targets), "validation": ([], []), "test": ([], [])}

@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const trainButton = $("train");
+const trainButton = $("train");\nlet importedModel = null;
 
 $("rate").addEventListener("input", () => {
   $("rate-value").textContent = Number($("rate").value).toFixed(2);
@@ -16,6 +16,55 @@ $("csv-file").addEventListener("change", async (event) => {
 
 $("sample-csv").addEventListener("click", () => {
   $("csv-data").value = "x1,x2,target\n0,0,0\n0,1,1\n1,0,1\n1,1,0";
+});
+
+$("model-file").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    importedModel = JSON.parse(await file.text());
+    if (importedModel.format !== "neuroforge-model") throw new Error("This is not a NeuroForge model file.");
+    $("predict").disabled = false;
+    $("predict-result").className = "message";
+    $("predict-result").textContent = "Model loaded. Enter inputs and run a prediction.";
+  } catch (error) {
+    importedModel = null;
+    $("predict").disabled = true;
+    $("predict-result").className = "message error";
+    $("predict-result").textContent = error.message;
+  }
+});
+
+$("predict").addEventListener("click", async () => {
+  if (!importedModel) return;
+  const cells = $("predict-input").value.split(",").map(value => value.trim());
+  const inputs = cells.map(Number);
+  if (cells.some(value => value === "") || !inputs.every(Number.isFinite)) {
+    $("predict-result").className = "message error";
+    $("predict-result").textContent = "Enter comma-separated finite numbers.";
+    return;
+  }
+  const button = $("predict");
+  button.disabled = true;
+  $("predict-result").className = "message";
+  $("predict-result").textContent = "Running inference…";
+  try {
+    const response = await fetch("/api/predict", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({model: importedModel, inputs})
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Prediction failed");
+    $("predict-result").textContent =
+      "Output: " + data.output.map(value => value.toFixed(6)).join(", ") +
+      "  ·  Architecture: " + data.architecture.join(" — ");
+  } catch (error) {
+    $("predict-result").className = "message error";
+    $("predict-result").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
 });
 
 function svgElement(name, attrs = {}) {

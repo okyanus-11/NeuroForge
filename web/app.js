@@ -4,8 +4,14 @@ let importedModel = null;
 let activeModel = null;
 let trainingSamples = [];
 
+$("optimizer").addEventListener("change", () => {
+  if ($("optimizer").value === "adam" && Number($("rate").value) > 0.1) $("rate").value = "0.03";
+  if ($("optimizer").value === "sgd" && Number($("rate").value) < 0.05) $("rate").value = "0.8";
+  $("rate-value").textContent = Number($("rate").value).toFixed(3);
+});
+
 $("rate").addEventListener("input", () => {
-  $("rate-value").textContent = Number($("rate").value).toFixed(2);
+  $("rate-value").textContent = Number($("rate").value).toFixed(3);
 });
 
 $("dataset").addEventListener("change", () => {

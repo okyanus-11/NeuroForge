@@ -55,6 +55,15 @@
         <input id="rate" type="range" min="0.05" max="2" step="0.05" value="0.8">
         <button id="train" class="primary"><span>▶</span> Train network</button>
         <button id="export" class="secondary" disabled>↓ Export trained model</button>
+        <div class="model-loader">
+          <div class="divider"></div>
+          <label for="model-file">Load a saved model</label>
+          <input id="model-file" type="file" accept=".json,application/json">
+          <label for="predict-input">Test input <span class="label-note">two comma-separated values</span></label>
+          <input id="predict-input" type="text" value="0,1" placeholder="0,1">
+          <button id="predict" class="secondary" disabled>Run prediction</button>
+          <p id="predict-result" class="message">Import a NeuroForge JSON model to test it.</p>
+        </div>
         <p id="message" class="message">Ready when you are. Pick a dataset and train.</p>
         <div class="divider"></div>
         <div class="panel-heading compact"><span class="step">02</span><h2>What am I seeing?</h2></div>

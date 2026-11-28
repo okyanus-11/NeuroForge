@@ -69,6 +69,9 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
         if route == "/api/inspect":
             self._inspect()
             return
+        if route == "/api/learn-step":
+            self._learn_step()
+            return
         if route != "/api/train":
             self._json(404, {"error": "Endpoint not found"})
             return
@@ -156,6 +159,30 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 "architecture": network.layer_sizes,
                 "trace": network.forward_trace(values),
             })
+        except (ValueError, TypeError, json.JSONDecodeError) as error:
+            self._json(400, {"error": str(error)})
+
+    def _learn_step(self) -> None:
+        """Apply one sample's backpropagation update and return its explanation."""
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > 262_144:
+                raise ValueError("Request body must be between 1 byte and 256 KB")
+            payload = json.loads(self.rfile.read(length))
+            if not isinstance(payload, dict):
+                raise ValueError("Request body must be a JSON object")
+            network = NeuralNetwork.from_dict(payload.get("model"))
+            inputs, targets = payload.get("inputs"), payload.get("targets")
+            if not isinstance(inputs, list) or len(inputs) != network.layer_sizes[0]:
+                raise ValueError(f"Expected {network.layer_sizes[0]} input values")
+            if not isinstance(targets, list) or len(targets) != network.layer_sizes[-1]:
+                raise ValueError(f"Expected {network.layer_sizes[-1]} target values")
+            inputs = [float(value) for value in inputs]
+            targets = [float(value) for value in targets]
+            if not all(math.isfinite(value) for value in inputs + targets):
+                raise ValueError("Inputs and targets must be finite numbers")
+            result = network.learn_step_trace(inputs, targets)
+            self._json(200, result)
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})
 

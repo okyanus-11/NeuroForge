@@ -31,6 +31,8 @@
           <option value="xor">XOR — learn a non-linear rule</option>
           <option value="and">AND — all inputs must be 1</option>
           <option value="or">OR — at least one input is 1</option>
+          <option value="circles">Concentric circles — non-linear regions</option>
+          <option value="diagonal">Diagonal — linear separation</option>
           <option value="custom">Custom CSV dataset</option>
         </select>
         <div id="custom-dataset" class="custom-dataset" hidden>
@@ -54,6 +56,10 @@
         <div class="field-row">
           <div><label for="optimizer">Optimizer</label><select id="optimizer"><option value="sgd">SGD</option><option value="momentum">Momentum</option><option value="adam">Adam</option></select></div>
           <div><label for="loss-function">Loss function</label><select id="loss-function"><option value="mse" selected>Mean squared error</option><option value="binary_cross_entropy">Binary cross-entropy</option></select></div>
+        </div>
+        <div class="field-row">
+          <div><label for="batch-size">Mini-batch size</label><input id="batch-size" type="number" min="1" max="2000" value="1"></div>
+          <div><label for="l2">L2 regularization</label><input id="l2" type="number" min="0" max="10" step="0.001" value="0"></div>
         </div>
         <label for="rate">Learning rate <strong id="rate-value">0.80</strong></label>
         <input id="rate" type="range" min="0.001" max="2" step="0.001" value="0.8">
@@ -135,6 +141,7 @@
         <section class="panel results-panel">
           <div class="panel-heading"><span class="step">08</span><h2>Dataset predictions</h2></div>
           <div class="table-wrap"><table><thead><tr><th>INPUT A</th><th>INPUT B</th><th>EXPECTED</th><th>NETWORK OUTPUT</th><th>RESULT</th></tr></thead><tbody id="results"><tr><td colspan="5" class="empty">No training results yet.</td></tr></tbody></table></div>
+          <p id="evaluation-summary" class="hint">Validation and test metrics appear when you train on a dataset with enough rows.</p>
           <p id="confusion-summary" class="hint">Confusion matrix: train a model to see true/false positives and negatives.</p>
         </section>
       </div>

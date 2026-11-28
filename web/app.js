@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const trainButton = $("train");
 let importedModel = null;
+let activeModel = null;
 
 $("rate").addEventListener("input", () => {
   $("rate-value").textContent = Number($("rate").value).toFixed(2);
@@ -25,12 +26,16 @@ $("model-file").addEventListener("change", async (event) => {
   try {
     importedModel = JSON.parse(await file.text());
     if (importedModel.format !== "neuroforge-model") throw new Error("This is not a NeuroForge model file.");
+    activeModel = importedModel;
     $("predict").disabled = false;
+    $("inspect").disabled = false;
     $("predict-result").className = "message";
     $("predict-result").textContent = "Model loaded. Enter inputs and run a prediction.";
   } catch (error) {
     importedModel = null;
+    activeModel = null;
     $("predict").disabled = true;
+    $("inspect").disabled = true;
     $("predict-result").className = "message error";
     $("predict-result").textContent = error.message;
   }
@@ -67,6 +72,71 @@ $("predict").addEventListener("click", async () => {
     button.disabled = false;
   }
 });
+
+async function inspectInput() {
+  if (!activeModel) return;
+  const cells = $("trace-input").value.split(",").map(value => value.trim());
+  const inputs = cells.map(Number);
+  if (cells.some(value => value === "") || !inputs.every(Number.isFinite)) {
+    $("trace-output").textContent = "Enter finite comma-separated input values.";
+    return;
+  }
+
+  const button = $("inspect");
+  button.disabled = true;
+  $("trace-output").textContent = "Tracing signals through the network…";
+  try {
+    const response = await fetch("/api/inspect", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({model: activeModel, inputs})
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Inspection failed");
+
+    const container = $("trace-output");
+    container.replaceChildren();
+    data.trace.forEach(layer => {
+      const section = document.createElement("article");
+      section.className = "trace-layer";
+      const heading = document.createElement("div");
+      heading.className = "trace-layer-heading";
+      const title = document.createElement("strong");
+      title.textContent = layer.kind === "input" ? "Input layer"
+        : layer.kind === "output" ? "Output layer" : "Hidden layer " + layer.index;
+      const badge = document.createElement("span");
+      badge.textContent = layer.activation;
+      heading.append(title, badge);
+      section.appendChild(heading);
+
+      const neurons = document.createElement("div");
+      neurons.className = "trace-neurons";
+      layer.values.forEach((value, index) => {
+        const card = document.createElement("div");
+        card.className = "trace-neuron";
+        const name = document.createElement("small");
+        name.textContent = layer.kind === "input" ? "INPUT " + (index + 1) : "NEURON " + (index + 1);
+        const output = document.createElement("b");
+        output.textContent = value.toFixed(6);
+        card.append(name, output);
+        if (layer.weighted_sums) {
+          const sum = document.createElement("span");
+          sum.textContent = "weighted sum z = " + layer.weighted_sums[index].toFixed(6);
+          card.appendChild(sum);
+        }
+        neurons.appendChild(card);
+      });
+      section.appendChild(neurons);
+      container.appendChild(section);
+    });
+  } catch (error) {
+    $("trace-output").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$("inspect").addEventListener("click", inspectInput);
 
 function svgElement(name, attrs = {}) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", name);
@@ -259,6 +329,9 @@ trainButton.addEventListener("click", async () => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Training failed");
 
+    activeModel = data.model;
+    $("inspect").disabled = false;
+    $("trace-input").value = data.inputs[0].join(",");
     drawNetwork(data);
     drawChart(data.history);
     showResults(data);

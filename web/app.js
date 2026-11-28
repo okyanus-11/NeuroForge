@@ -489,6 +489,45 @@ function parseCustomCSV() {
   };
 }
 
+
+$("compare").addEventListener("click", async () => {
+  const button = $("compare");
+  button.disabled = true;
+  $("experiment-results").textContent = "Training three comparable models…";
+  try {
+    let customData = {};
+    if ($("dataset").value === "custom") customData = parseCustomCSV();
+    const response = await fetch("/api/experiment", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        dataset: $("dataset").value,
+        hidden_layers: $("layers").value.split(",").map(value => Number(value.trim())),
+        hidden_activation: $("activation").value,
+        epochs: Math.min(Number($("epochs").value), 10000),
+        batch_size: Number($("batch-size").value),
+        learning_rate: Number($("rate").value),
+        l2: Number($("l2").value),
+        loss: $("loss-function").value,
+        ...customData
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Experiment failed");
+    $("experiment-results").textContent = data.results.map(item => {
+      const score = item.metrics.test || item.metrics.validation || item.metrics.train;
+      const kind = item.metrics.test ? "TEST" : item.metrics.validation ? "VALIDATION" : "TRAIN";
+      return item.optimizer.toUpperCase() + " · loss " + item.final_loss.toFixed(5) +
+        " · " + kind + " accuracy " + (score.accuracy * 100).toFixed(1) + "% · F1 " +
+        (score.f1 * 100).toFixed(1) + "%";
+    }).join("   |   ");
+  } catch (error) {
+    $("experiment-results").className = "message error";
+    $("experiment-results").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
 trainButton.addEventListener("click", async () => {
   trainButton.disabled = true;
   trainButton.textContent = "Training…";

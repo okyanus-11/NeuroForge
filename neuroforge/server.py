@@ -243,10 +243,11 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
 
     def _library_save(self, route: str) -> None:
         try:
-            payload = self._read_json()
+            payload = self._read_json(maximum=16 * 1024 * 1024)
             if route == "/api/library/datasets":
                 item = library.save_dataset(payload.get("name"), payload.get("inputs"),
-                                             payload.get("targets"), payload.get("task", "binary"))
+                                             payload.get("targets"), payload.get("task", "binary"),
+                                             payload.get("image_size", 28))
             elif route == "/api/library/models":
                 item = library.save_model(payload.get("name"), payload.get("model"))
             else:

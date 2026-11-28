@@ -81,6 +81,9 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
         if route == "/api/experiment":
             self._experiment()
             return
+        if route == "/api/sweep":
+            self._sweep()
+            return
         if route.startswith("/api/library/"):
             self._library_save(route)
             return
@@ -283,6 +286,68 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                     "final_loss": history[-1], "metrics": scored, "model": model.to_dict()})
             self._json(200, {"results": results,
                 "split_sizes": {name: len(partitions[name][0]) for name in ("train", "validation", "test")}})
+        except (ValueError, TypeError, json.JSONDecodeError) as error:
+            self._json(400, {"error": str(error)})
+
+
+    def _sweep(self) -> None:
+        """Compare a bounded grid of optimizers and learning rates."""
+        try:
+            payload = self._read_json()
+            dataset_name = payload.get("dataset", "xor")
+            if dataset_name == "custom":
+                inputs, targets = validate_binary_dataset(payload.get("custom_inputs"), payload.get("custom_targets"))
+            elif dataset_name in DATASETS:
+                inputs, targets = DATASETS[dataset_name]
+            else:
+                raise ValueError("Unknown dataset")
+            hidden = payload.get("hidden_layers", [4])
+            if not isinstance(hidden, list) or not 1 <= len(hidden) <= 5 or any(not isinstance(v, int) or not 1 <= v <= 32 for v in hidden):
+                raise ValueError("Invalid hidden-layer configuration")
+            epochs = int(payload.get("epochs", 500))
+            batch_size = int(payload.get("batch_size", 1))
+            base_rate = float(payload.get("learning_rate", 0.1))
+            l2 = float(payload.get("l2", 0.0))
+            activation = payload.get("hidden_activation", "sigmoid")
+            loss_name = payload.get("loss", "mse")
+            if not 1 <= epochs <= 5000 or not 1 <= batch_size <= len(inputs):
+                raise ValueError("Sweep epochs or batch size is outside the supported range")
+            if not math.isfinite(base_rate) or not 0.001 <= base_rate <= 5:
+                raise ValueError("Learning rate must be between 0.001 and 5")
+            if not math.isfinite(l2) or not 0 <= l2 <= 10:
+                raise ValueError("Invalid L2 strength")
+            if activation not in SUPPORTED_ACTIVATIONS or loss_name not in ("mse", "binary_cross_entropy"):
+                raise ValueError("Invalid activation or loss")
+            partitions = split_binary_dataset(inputs, targets, seed=7) if len(inputs) >= 20 else {
+                "train": (inputs, targets), "validation": ([], []), "test": ([], [])
+            }
+            train_x, train_y = partitions["train"]
+            rates = sorted(set(round(min(5.0, max(0.001, base_rate * factor)), 6)
+                               for factor in (0.25, 0.5, 1.0, 2.0, 4.0)))
+            results = []
+            for optimizer in ("sgd", "momentum", "adam"):
+                for rate in rates:
+                    model = NeuralNetwork([2, *hidden, 1],
+                        activations=[activation] * len(hidden) + ["sigmoid"],
+                        learning_rate=rate, seed=7, optimizer=optimizer,
+                        loss=loss_name, l2=l2)
+                    history = model.train(train_x, train_y, epochs=epochs,
+                                          batch_size=min(batch_size, len(train_x)))
+                    scores = {}
+                    for name in ("validation", "test"):
+                        part_x, part_y = partitions[name]
+                        if part_x:
+                            probs = [model.predict(row)[0] for row in part_x]
+                            scores[name] = classification_metrics([row[0] for row in part_y], probs)
+                        else:
+                            scores[name] = None
+                    results.append({"optimizer": optimizer, "learning_rate": rate,
+                                    "final_loss": history[-1], "metrics": scores})
+            score_key = "test" if partitions["test"][0] else "validation"
+            results.sort(key=lambda item: (-(item["metrics"][score_key]["f1"] if item["metrics"][score_key] else 0),
+                                           item["final_loss"]))
+            self._json(200, {"results": results, "rates_tested": rates,
+                             "optimizers_tested": 3, "score_partition": score_key})
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})
 

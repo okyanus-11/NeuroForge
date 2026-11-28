@@ -77,5 +77,17 @@ class LibraryTests(unittest.TestCase):
         finally:
             library.delete_item("experiments", saved["id"])
 
+
+    def test_cnn_model_can_be_saved_and_loaded_without_torch(self):
+        model = {"format": "neuroforge-cnn", "version": 1, "image_size": 28,
+                 "classes": ["cats", "dogs"], "state_dict": {"weights": [0.1, 0.2]}}
+        saved = library.save_model("CNN model", model)
+        try:
+            loaded = library.load_item("models", saved["id"])
+            self.assertEqual(loaded["model"]["format"], "neuroforge-cnn")
+            self.assertEqual(loaded["model"]["classes"], ["cats", "dogs"])
+        finally:
+            library.delete_item("models", saved["id"])
+
 if __name__ == "__main__":
     unittest.main()

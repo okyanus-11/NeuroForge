@@ -16,6 +16,9 @@ NeuroForge is a learning-focused project for building, training, and visualizing
 - Reproducible initialization and training.
 - Export and restore trained models as validated JSON files.
 - Interactive browser UI with network architecture visualization.
+- Editable multi-hidden-layer architectures (up to five hidden layers).
+- Import custom binary-classification datasets from CSV (two inputs and one target).
+- Export trained models as portable JSON.
 - Live learning curve, prediction accuracy, and test predictions.
 - Built-in XOR, AND, and OR datasets.
 - Automated tests and GitHub Actions CI.
@@ -30,7 +33,7 @@ cd NeuroForge
 python -m neuroforge.server
 ```
 
-Open **http://127.0.0.1:8000** in your browser.
+Open **http://127.0.0.1:8000** in your browser.\n\nFor custom datasets, select **Custom CSV dataset** and upload or paste a CSV with three columns: `x1,x2,target`. Include a header row if desired. Each target must be `0` or `1`, and the file can contain 2–2000 data rows.
 
 To run the terminal XOR demonstration:
 
@@ -98,7 +101,7 @@ A neural network learns by adjusting numerical parameters called **weights** and
 - [x] Train a network to solve XOR.
 - [x] Build a browser-based visualization laboratory.
 - [x] Add built-in logic datasets and training metrics.
-- [x] Support deeper network architectures.
+- [x] Support deeper network architectures.\n- [x] Import custom CSV classification datasets.
 - [x] Export and load trained model files.
 - [ ] Add CSV dataset importing and custom datasets.
 - [ ] Add model save/load support.

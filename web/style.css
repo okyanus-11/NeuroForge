@@ -41,3 +41,5 @@ footer{display:flex;align-items:center;gap:18px;padding:26px 2px 0;color:#657591
 .vision-panel,.regression-panel{padding:20px 22px}.vision-panel input[type=file]{display:block;width:100%;margin:8px 0 16px;color:var(--muted);font-size:12px}.vision-panel button,.regression-panel button{margin-top:12px}.vision-panel .trace-output,.regression-panel .trace-output{margin-top:14px}
 
 .experiment-details{max-height:220px;overflow:auto;margin:8px 0 14px;padding:12px;border:1px solid var(--border);border-radius:8px;background:rgba(105,148,255,.06);color:var(--muted);font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere}.check-label{display:flex;align-items:center;gap:8px;margin:12px 0;color:var(--muted);font-size:12px}.check-label input{width:auto}
+
+.line.skip{height:0;border-top:2px dashed #f0c674;background:none}

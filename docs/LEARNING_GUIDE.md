@@ -89,15 +89,15 @@ x1,x2,target
 
 The two input columns must contain finite numbers. The target must be 0 or 1. A header is optional. The current CSV workflow accepts 2–2000 rows. The built-in **Concentric circles** and **Diagonal** datasets provide 200 reproducible synthetic samples each. Use **Compare optimizers** to train SGD, Momentum, and Adam on the same data and compare their loss and classification scores.
 
-## 8. Save and reuse models
+## 8. Compare learning rates\n\nUse **Find a good learning rate** to run a small experiment: it trains SGD, Momentum, and Adam at five learning-rate values around your selected rate. The table ranks the strongest combinations first, using test F1 when a test partition exists. It is a quick search, not a guarantee of the globally best settings.\n\n## 9. Save and reuse models
 
 Use **Export trained model** to save a JSON model. Load that JSON later to run inference, inspect its forward pass, animate signals, or explore a backpropagation step.
 
-Model files contain the architecture, activation names, optimizer/loss configuration, weights, biases, and learning rate. Optimizer running state is initialized afresh when a model is loaded for further training; the browser currently exports trained parameters for inference and inspection.
+Model files contain the architecture, activation names, optimizer/loss configuration, weights, biases, and learning rate. The **My saved work** section also stores models and custom datasets on the computer running the server. Saved items remain in `data/library/` between restarts and can be loaded or deleted from the browser. This is local storage, not cloud synchronization. Optimizer running state is initialized afresh when a model is loaded for further training; the browser currently exports trained parameters for inference and inspection.
 
 ## Current scope and limitations
 
-- The browser trainer currently uses two input features and one sigmoid output for binary classification.
+- The browser trainer currently uses two input features and one sigmoid output for binary classification. Multi-class classification and image-specific CNN training are not implemented yet.
 - Built-in datasets are tiny teaching examples, not real-world benchmarks.
 - The browser interface currently supports two input features and one binary output; the underlying engine supports configurable layer widths.
 - The engine is pure Python and intended for learning and small experiments, not large-scale deep learning.

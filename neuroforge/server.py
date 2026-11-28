@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from .datasets import AND_INPUTS, AND_TARGETS, OR_INPUTS, OR_TARGETS, XOR_INPUTS, XOR_TARGETS
+from .datasets import (AND_INPUTS, AND_TARGETS, OR_INPUTS, OR_TARGETS, XOR_INPUTS, XOR_TARGETS, validate_binary_dataset)
 from .network import NeuralNetwork
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -91,29 +91,10 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 raise ValueError("Learning rate must be between 0.001 and 5")
 
             if dataset_name == "custom":
-                inputs = payload.get("custom_inputs")
-                targets = payload.get("custom_targets")
-                if (
-                    not isinstance(inputs, list)
-                    or not isinstance(targets, list)
-                    or not 2 <= len(inputs) <= 2_000
-                    or len(inputs) != len(targets)
-                ):
-                    raise ValueError("Custom data must contain 2 to 2000 matching rows")
-                checked_inputs = []
-                checked_targets = []
-                for input_row, target_row in zip(inputs, targets):
-                    if not isinstance(input_row, list) or len(input_row) != 2:
-                        raise ValueError("Each CSV row must contain exactly two inputs")
-                    if not isinstance(target_row, list) or len(target_row) != 1:
-                        raise ValueError("Each CSV row must contain exactly one target")
-                    input_values = [float(value) for value in input_row]
-                    target_values = [float(value) for value in target_row]
-                    if not all(math.isfinite(value) for value in input_values + target_values):
-                        raise ValueError("CSV values must be finite numbers")
-                    checked_inputs.append(input_values)
-                    checked_targets.append(target_values)
-                inputs, targets = checked_inputs, checked_targets
+                inputs, targets = validate_binary_dataset(
+                    payload.get("custom_inputs"),
+                    payload.get("custom_targets"),
+                )
             else:
                 inputs, targets = DATASETS[dataset_name]
             network = NeuralNetwork(

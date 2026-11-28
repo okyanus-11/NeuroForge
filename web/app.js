@@ -1,15 +1,21 @@
 const $ = (id) => document.getElementById(id);
 const trainButton = $("train");
-$("rate").addEventListener("input", () => $("rate-value").textContent = Number($("rate").value).toFixed(2));
+
+$("rate").addEventListener("input", () => {
+  $("rate-value").textContent = Number($("rate").value).toFixed(2);
+});
+
 $("dataset").addEventListener("change", () => {
   $("custom-dataset").hidden = $("dataset").value !== "custom";
 });
+
 $("csv-file").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   if (file) $("csv-data").value = await file.text();
 });
+
 $("sample-csv").addEventListener("click", () => {
-  $("csv-data").value = "x1,x2,target\\n0,0,0\\n0,1,1\\n1,0,1\\n1,1,0";
+  $("csv-data").value = "x1,x2,target\n0,0,0\n0,1,1\n1,0,1\n1,1,0";
 });
 
 function svgElement(name, attrs = {}) {
@@ -21,12 +27,15 @@ function svgElement(name, attrs = {}) {
 function drawNetwork(data) {
   const svg = $("network");
   svg.replaceChildren();
-  const width = 720, height = 330, top = 35, bottom = 285;
+  const top = 35, bottom = 285;
   const sizes = data.architecture;
   const xPositions = sizes.map((_, i) => 80 + i * (560 / (sizes.length - 1)));
   const positions = sizes.map((count, layer) => {
     const gap = (bottom - top) / Math.max(count - 1, 1);
-    return Array.from({length: count}, (_, i) => ({x:xPositions[layer], y:count === 1 ? 160 : top + i * gap}));
+    return Array.from({length: count}, (_, i) => ({
+      x: xPositions[layer],
+      y: count === 1 ? 160 : top + i * gap
+    }));
   });
 
   for (let layer = 0; layer < data.weights.length; layer++) {
@@ -34,34 +43,45 @@ function drawNetwork(data) {
       row.forEach((weight, source) => {
         const a = positions[layer][source], b = positions[layer + 1][destination];
         const line = svgElement("line", {
-          x1:a.x, y1:a.y, x2:b.x, y2:b.y,
-          stroke:weight >= 0 ? "#52d6d0" : "#ff7185",
-          "stroke-width":Math.max(1, Math.min(5, Math.abs(weight) * 3)),
-          opacity:.35 + Math.min(.55, Math.abs(weight) * .35)
+          x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+          stroke: weight >= 0 ? "#52d6d0" : "#ff7185",
+          "stroke-width": Math.max(1, Math.min(5, Math.abs(weight) * 3)),
+          opacity: .35 + Math.min(.55, Math.abs(weight) * .35)
         });
         const title = svgElement("title");
         title.textContent = "Weight: " + weight.toFixed(4);
-        line.appendChild(title); svg.appendChild(line);
+        line.appendChild(title);
+        svg.appendChild(line);
       });
     });
   }
+
   positions.forEach((layer, layerIndex) => layer.forEach((point, neuronIndex) => {
     const circle = svgElement("circle", {
-      cx:point.x, cy:point.y, r:layerIndex === 0 || layerIndex === positions.length - 1 ? 17 : 13,
-      fill:layerIndex === 0 ? "#263d67" : layerIndex === positions.length - 1 ? "#254e54" : "#26345a",
-      stroke:layerIndex === 0 ? "#789aff" : layerIndex === positions.length - 1 ? "#52d6d0" : "#8298ff",
-      "stroke-width":2
+      cx: point.x, cy: point.y,
+      r: layerIndex === 0 || layerIndex === positions.length - 1 ? 17 : 13,
+      fill: layerIndex === 0 ? "#263d67" : layerIndex === positions.length - 1 ? "#254e54" : "#26345a",
+      stroke: layerIndex === 0 ? "#789aff" : layerIndex === positions.length - 1 ? "#52d6d0" : "#8298ff",
+      "stroke-width": 2
     });
-    const label = svgElement("text", {x:point.x,y:point.y+4,"text-anchor":"middle",fill:"#edf3ff","font-size":10,"font-weight":700});
-    label.textContent = layerIndex === 0 ? "x" + (neuronIndex + 1) : layerIndex === positions.length - 1 ? "y" : "h" + (neuronIndex + 1);
+    const label = svgElement("text", {
+      x: point.x, y: point.y + 4, "text-anchor": "middle",
+      fill: "#edf3ff", "font-size": 10, "font-weight": 700
+    });
+    label.textContent = layerIndex === 0 ? "x" + (neuronIndex + 1)
+      : layerIndex === positions.length - 1 ? "y"
+      : "h" + (neuronIndex + 1);
     svg.append(circle, label);
   }));
+
   $("architecture").textContent = sizes.join(" — ");
   const labels = $("layer-labels");
   labels.replaceChildren();
   sizes.forEach((_, index) => {
     const item = document.createElement("span");
-    item.textContent = index === 0 ? "INPUT" : index === sizes.length - 1 ? "OUTPUT" : "HIDDEN " + index;
+    item.textContent = index === 0 ? "INPUT"
+      : index === sizes.length - 1 ? "OUTPUT"
+      : "HIDDEN " + index;
     labels.appendChild(item);
   });
 }
@@ -70,88 +90,146 @@ function drawChart(history) {
   const canvas = $("chart"), ctx = canvas.getContext("2d");
   const ratio = window.devicePixelRatio || 1;
   const width = canvas.clientWidth, height = 150;
-  canvas.width = width * ratio; canvas.height = height * ratio;
-  ctx.scale(ratio, ratio); ctx.clearRect(0, 0, width, height);
-  const pad = {left:42,right:12,top:12,bottom:24};
-  const max = Math.max(...history, 0.001), min = 0;
-  ctx.strokeStyle = "#263653"; ctx.lineWidth = 1;
-  for(let i=0;i<=4;i++){
-    const y=pad.top+(height-pad.top-pad.bottom)*i/4;
-    ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(width-pad.right,y);ctx.stroke();
-    ctx.fillStyle="#8494b1";ctx.font="10px system-ui";ctx.fillText((max*(1-i/4)).toFixed(3),2,y+3);
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
+  ctx.scale(ratio, ratio);
+  ctx.clearRect(0, 0, width, height);
+  const pad = {left: 42, right: 12, top: 12, bottom: 24};
+  const max = Math.max(...history, 0.001);
+
+  ctx.strokeStyle = "#263653";
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + (height - pad.top - pad.bottom) * i / 4;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(width - pad.right, y);
+    ctx.stroke();
+    ctx.fillStyle = "#8494b1";
+    ctx.font = "10px system-ui";
+    ctx.fillText((max * (1 - i / 4)).toFixed(3), 2, y + 3);
   }
+
   ctx.beginPath();
-  history.forEach((value,index)=>{
-    const x=pad.left+(width-pad.left-pad.right)*index/Math.max(1,history.length-1);
-    const y=pad.top+(height-pad.top-pad.bottom)*(1-value/max);
-    if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  history.forEach((value, index) => {
+    const x = pad.left + (width - pad.left - pad.right) * index / Math.max(1, history.length - 1);
+    const y = pad.top + (height - pad.top - pad.bottom) * (1 - value / max);
+    if (index === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
   });
-  ctx.strokeStyle="#69d4d0";ctx.lineWidth=2.5;ctx.stroke();
-  ctx.lineTo(width-pad.right,height-pad.bottom);ctx.lineTo(pad.left,height-pad.bottom);ctx.closePath();
-  ctx.fillStyle="rgba(82,214,208,.08)";ctx.fill();
-  ctx.fillStyle="#8494b1";ctx.font="10px system-ui";ctx.fillText("TRAINING PROGRESS →",pad.left,height-5);
+  ctx.strokeStyle = "#69d4d0";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.lineTo(width - pad.right, height - pad.bottom);
+  ctx.lineTo(pad.left, height - pad.bottom);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(82,214,208,.08)";
+  ctx.fill();
+  ctx.fillStyle = "#8494b1";
+  ctx.font = "10px system-ui";
+  ctx.fillText("TRAINING PROGRESS →", pad.left, height - 5);
 }
 
 function showResults(data) {
-  const body = $("results"); body.replaceChildren();
+  const body = $("results");
+  body.replaceChildren();
   let correct = 0;
-  data.predictions.forEach((prediction,index)=>{
-    const expected = data.targets[index], isCorrect = (prediction >= .5) === (expected >= .5);
-    if(isCorrect) correct++;
+
+  data.predictions.forEach((prediction, index) => {
+    const expected = data.targets[index];
+    const isCorrect = (prediction >= .5) === (expected >= .5);
+    if (isCorrect) correct++;
+
     const row = document.createElement("tr");
-    [index < 2 ? 0 : 1, index % 2, expected.toFixed(0), prediction.toFixed(4)].forEach(value=>{
-      const cell=document.createElement("td");cell.textContent=value;row.appendChild(cell);
-    });
-    const result=document.createElement("td");result.textContent=isCorrect?"✓ CORRECT":"✕ INCORRECT";
-    result.className=isCorrect?"good":"bad";row.appendChild(result);body.appendChild(row);
+    [data.inputs[index][0], data.inputs[index][1], expected.toFixed(0), prediction.toFixed(4)]
+      .forEach(value => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+
+    const result = document.createElement("td");
+    result.textContent = isCorrect ? "✓ CORRECT" : "✕ INCORRECT";
+    result.className = isCorrect ? "good" : "bad";
+    row.appendChild(result);
+    body.appendChild(row);
   });
-  $("accuracy").textContent = Math.round(correct/data.targets.length*100)+"%";
+
+  $("accuracy").textContent = Math.round(correct / data.targets.length * 100) + "%";
+}
+
+function parseCustomCSV() {
+  const lines = $("csv-data").value.trim().split(/\r?\n/).filter(line => line.trim());
+  if (lines.length && lines[0].replace(/\s/g, "").toLowerCase() === "x1,x2,target") {
+    lines.shift();
+  }
+
+  const rows = lines.map((line, index) => {
+    const values = line.split(",").map(value => Number(value.trim()));
+    if (values.length !== 3 || !values.every(Number.isFinite)) {
+      throw new Error("CSV row " + (index + 1) + " must contain three finite numbers: x1,x2,target");
+    }
+    return values;
+  });
+
+  if (rows.length < 2 || rows.length > 2000) {
+    throw new Error("CSV needs between 2 and 2000 data rows.");
+  }
+
+  return {
+    custom_inputs: rows.map(row => row.slice(0, 2)),
+    custom_targets: rows.map(row => [row[2]])
+  };
 }
 
 trainButton.addEventListener("click", async () => {
-  trainButton.disabled = true; trainButton.textContent = "Training…";
-  $("message").className = "message"; $("message").textContent = "The network is learning. Crunching the numbers…";
+  trainButton.disabled = true;
+  trainButton.textContent = "Training…";
+  $("message").className = "message";
+  $("message").textContent = "The network is learning. Crunching the numbers…";
+
   try {
-    let customInputs, customTargets;
-    if ($("dataset").value === "custom") {
-      const lines = $("csv-data").value.trim().split(/\\r?\\n/).filter(line => line.trim());
-      if (lines.length && lines[0].replace(/\\s/g, "").toLowerCase() === "x1,x2,target") lines.shift();
-      const rows = lines.map((line, index) => {
-        const values = line.split(",").map(value => Number(value.trim()));
-        if (values.length !== 3 || !values.every(Number.isFinite)) {
-          throw new Error("CSV row " + (index + 1) + " must contain three finite numbers: x1,x2,target");
-        }
-        return values;
-      });
-      if (rows.length < 2 || rows.length > 2000) throw new Error("CSV needs between 2 and 2000 data rows.");
-      customInputs = rows.map(row => row.slice(0, 2));
-      customTargets = rows.map(row => [row[2]]);
-    }
+    let customData = {};
+    if ($("dataset").value === "custom") customData = parseCustomCSV();
+
     const response = await fetch("/api/train", {
-      method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({
-        dataset:$("dataset").value,
-        hidden_layers:$("layers").value.split(",").map(value => Number(value.trim())),
-        epochs:Number($("epochs").value),
-        learning_rate:Number($("rate").value),\n        custom_inputs:customInputs,\n        custom_targets:customTargets\n      })
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        dataset: $("dataset").value,
+        hidden_layers: $("layers").value.split(",").map(value => Number(value.trim())),
+        epochs: Number($("epochs").value),
+        learning_rate: Number($("rate").value),
+        ...customData
+      })
     });
+
     const data = await response.json();
-    if(!response.ok) throw new Error(data.error || "Training failed");
-    drawNetwork(data); drawChart(data.history); showResults(data);
+    if (!response.ok) throw new Error(data.error || "Training failed");
+
+    drawNetwork(data);
+    drawChart(data.history);
+    showResults(data);
+
     $("export").disabled = false;
     $("export").onclick = () => {
-      const blob = new Blob([JSON.stringify(data.model, null, 2)], {type:"application/json"});
+      const blob = new Blob([JSON.stringify(data.model, null, 2)], {type: "application/json"});
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.href = url; link.download = "neuroforge-model.json"; link.click();
+      link.href = url;
+      link.download = "neuroforge-model.json";
+      link.click();
       URL.revokeObjectURL(url);
     };
+
     $("loss").textContent = data.loss.toFixed(6);
     $("epoch-count").textContent = Number($("epochs").value).toLocaleString();
     $("message").textContent = "Training complete. Hover over a connection to inspect its weight.";
-  } catch(error) {
-    $("message").className = "message error"; $("message").textContent = error.message;
+  } catch (error) {
+    $("message").className = "message error";
+    $("message").textContent = error.message;
   } finally {
-    trainButton.disabled = false; trainButton.innerHTML = "<span>▶</span> Train network";
+    trainButton.disabled = false;
+    trainButton.innerHTML = "<span>▶</span> Train network";
   }
 });

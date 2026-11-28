@@ -14,6 +14,11 @@ NeuroForge is a learning-focused project for building, training, and visualizing
 - Sigmoid, tanh, ReLU, and linear activation functions.
 - Mean squared error and binary cross-entropy loss.
 - SGD, Momentum, and Adam optimizers with configurable learning rates.
+- Mini-batch gradient descent and configurable L2 weight regularization.
+- Deterministic train/validation/test splits for datasets with at least 20 rows.
+- Separate held-out validation and test classification metrics.
+- Synthetic concentric-circle and diagonal-boundary datasets.
+- One-click optimizer comparison experiments across SGD, Momentum, and Adam.
 - Reproducible initialization and training.
 - Export and restore trained models as validated JSON files.
 - Interactive browser UI with network architecture visualization.
@@ -42,7 +47,7 @@ python -m neuroforge.server
 
 Open **http://127.0.0.1:8000** in your browser.
 
-For custom datasets, select **Custom CSV dataset** and upload or paste a CSV with three columns: `x1,x2,target`. Include a header row if desired. Each target must be `0` or `1`, and the file can contain 2–2000 data rows.
+For custom datasets, select **Custom CSV dataset** and upload or paste a CSV with three columns: `x1,x2,target`. Include a header row if desired. Each target must be `0` or `1`, and the file can contain 2–2000 data rows. Datasets with at least 20 rows are split reproducibly into 70% training, 15% validation, and 15% test partitions. Tiny teaching datasets remain whole because splitting four examples would make evaluation meaningless.
 
 To run the terminal XOR demonstration:
 

@@ -14,7 +14,7 @@ NeuroForge is a learning-focused project for building, training, and visualizing
 - Residual MLP skip connections and a residual CNN image classifier.
 - Optional PyTorch image training with automatic CUDA, Apple MPS, or CPU device selection.
 - Automatic persistent experiment history for training runs and hyperparameter sweeps.
-- Persistent binary, regression, and multi-class dataset collections.
+- Persistent binary, regression, multi-class, and image dataset collections.
 - A separate softmax-based multi-class trainer with categorical cross-entropy, custom CSV input, class probabilities, and per-class confusion matrices (3–10 classes).
 - Forward propagation and backpropagation.
 - Sigmoid, tanh, ReLU, and linear activation functions.

@@ -65,7 +65,16 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
             self._json(200, {"status": "ok", "name": "NeuroForge"})
         elif parsed.path == "/api/library":
             self._json(200, {"datasets": library.list_items("datasets"),
-                             "models": library.list_items("models")})
+                             "models": library.list_items("models"),
+                             "experiments": library.list_items("experiments")})
+        elif parsed.path == "/api/experiments":
+            self._json(200, {"experiments": library.list_items("experiments")})
+        elif parsed.path.startswith("/api/experiments/"):
+            try:
+                identifier = parsed.path.rsplit("/", 1)[1]
+                self._json(200, library.load_item("experiments", identifier))
+            except ValueError as error:
+                self._json(404, {"error": str(error)})
         elif parsed.path.startswith("/api/library/"):
             try:
                 parts = parsed.path.strip("/").split("/")
@@ -229,7 +238,7 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
             payload = self._read_json()
             if route == "/api/library/datasets":
                 item = library.save_dataset(payload.get("name"), payload.get("inputs"),
-                                             payload.get("targets"))
+                                             payload.get("targets"), payload.get("task", "binary"))
             elif route == "/api/library/models":
                 item = library.save_model(payload.get("name"), payload.get("model"))
             else:
@@ -241,9 +250,12 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
     def do_DELETE(self) -> None:
         parts = urlparse(self.path).path.strip("/").split("/")
         try:
-            if len(parts) != 4 or parts[:2] != ["api", "library"]:
+            if len(parts) == 3 and parts[:2] == ["api", "experiments"]:
+                library.delete_item("experiments", parts[2])
+            elif len(parts) == 4 and parts[:2] == ["api", "library"]:
+                library.delete_item(parts[2], parts[3])
+            else:
                 raise ValueError("Invalid library path")
-            library.delete_item(parts[2], parts[3])
             self._json(200, {"deleted": True})
         except ValueError as error:
             self._json(404, {"error": str(error)})

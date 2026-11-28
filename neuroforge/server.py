@@ -1,0 +1,125 @@
+"""Serve the NeuroForge browser laboratory using only the Python standard library."""
+
+from __future__ import annotations
+
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+from .datasets import AND_INPUTS, AND_TARGETS, OR_INPUTS, OR_TARGETS, XOR_INPUTS, XOR_TARGETS
+from .network import NeuralNetwork
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB_ROOT = ROOT / "web"
+DATASETS = {
+    "xor": (XOR_INPUTS, XOR_TARGETS),
+    "and": (AND_INPUTS, AND_TARGETS),
+    "or": (OR_INPUTS, OR_TARGETS),
+}
+
+
+class NeuroForgeHandler(BaseHTTPRequestHandler):
+    server_version = "NeuroForge/0.1"
+
+    def _json(self, status: int, payload: dict) -> None:
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", "same-origin")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _static(self, path: str) -> None:
+        relative = "index.html" if path in ("", "/") else path.lstrip("/")
+        target = (WEB_ROOT / relative).resolve()
+        if WEB_ROOT.resolve() not in target.parents and target != WEB_ROOT.resolve():
+            self.send_error(403)
+            return
+        if not target.is_file():
+            self.send_error(404)
+            return
+        content_type = {
+            ".html": "text/html; charset=utf-8",
+            ".css": "text/css; charset=utf-8",
+            ".js": "text/javascript; charset=utf-8",
+        }.get(target.suffix, "application/octet-stream")
+        body = target.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/health":
+            self._json(200, {"status": "ok", "name": "NeuroForge"})
+        else:
+            self._static(parsed.path)
+
+    def do_POST(self) -> None:
+        if urlparse(self.path).path != "/api/train":
+            self._json(404, {"error": "Endpoint not found"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > 16_384:
+                raise ValueError("Request body must be between 1 byte and 16 KB")
+            payload = json.loads(self.rfile.read(length))
+            dataset_name = payload.get("dataset", "xor")
+            if dataset_name not in DATASETS:
+                raise ValueError("Dataset must be xor, and, or or")
+            hidden = int(payload.get("hidden_neurons", 4))
+            epochs = int(payload.get("epochs", 5000))
+            learning_rate = float(payload.get("learning_rate", 0.8))
+            if not 1 <= hidden <= 32:
+                raise ValueError("Hidden neurons must be between 1 and 32")
+            if not 1 <= epochs <= 50_000:
+                raise ValueError("Epochs must be between 1 and 50000")
+            if not 0.001 <= learning_rate <= 5:
+                raise ValueError("Learning rate must be between 0.001 and 5")
+
+            inputs, targets = DATASETS[dataset_name]
+            network = NeuralNetwork(
+                [2, hidden, 1],
+                activations=["sigmoid", "sigmoid"],
+                learning_rate=learning_rate,
+                seed=7,
+            )
+            history = network.train(inputs, targets, epochs=epochs)
+            predictions = [network.predict(sample)[0] for sample in inputs]
+            stride = max(1, len(history) // 250)
+            self._json(200, {
+                "dataset": dataset_name,
+                "architecture": network.layer_sizes,
+                "predictions": predictions,
+                "targets": [row[0] for row in targets],
+                "loss": history[-1],
+                "history": history[::stride],
+                "weights": network.weights,
+                "biases": network.biases,
+            })
+        except (ValueError, TypeError, json.JSONDecodeError) as error:
+            self._json(400, {"error": str(error)})
+
+    def log_message(self, format: str, *args) -> None:
+        print(f"[NeuroForge] {args[0]}")
+
+
+def main() -> None:
+    host, port = "127.0.0.1", 8000
+    server = ThreadingHTTPServer((host, port), NeuroForgeHandler)
+    print(f"NeuroForge is running at http://{host}:{port}")
+    print("Press Ctrl+C to stop.")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down NeuroForge...")
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

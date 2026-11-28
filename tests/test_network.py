@@ -177,5 +177,20 @@ class NeuralNetworkTests(unittest.TestCase):
             NeuralNetwork([2], seed=1)
 
 
+
+    def test_residual_mlp_trains_and_round_trips(self):
+        network = NeuralNetwork([2, 5, 5, 1], activations=["tanh", "tanh", "sigmoid"],
+                                learning_rate=0.03, optimizer="adam", residual=True, seed=13)
+        history = network.train(XOR_INPUTS, XOR_TARGETS, epochs=100)
+        self.assertTrue(all(value >= 0 for value in history))
+        self.assertTrue(network.forward_trace([0.2, 0.8])[1]["skip_connection"])
+        restored = NeuralNetwork.from_dict(network.to_dict())
+        self.assertTrue(restored.residual)
+        self.assertEqual(network.predict([0.2, 0.8]), restored.predict([0.2, 0.8]))
+
+    def test_residual_mode_requires_boolean(self):
+        with self.assertRaises(ValueError):
+            NeuralNetwork([2, 2, 1], residual="yes")
+
 if __name__ == "__main__":
     unittest.main()

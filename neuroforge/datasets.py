@@ -103,3 +103,21 @@ def split_binary_dataset(inputs, targets, validation_fraction=0.15, test_fractio
         "validation": partition(indices[train_count:train_count + validation_count]),
         "test": partition(indices[train_count + validation_count:]),
     }
+
+
+def make_synthetic_dataset(kind, count=200, seed=11):
+    """Generate deterministic two-feature binary datasets for visual experiments."""
+    import random
+    if kind not in ("circles", "diagonal"):
+        raise ValueError("Synthetic dataset must be circles or diagonal")
+    rng = random.Random(seed)
+    inputs, targets = [], []
+    for _ in range(count):
+        x, y = rng.random(), rng.random()
+        if kind == "circles":
+            target = 1.0 if (x - 0.5) ** 2 + (y - 0.5) ** 2 < 0.22 ** 2 else 0.0
+        else:
+            target = 1.0 if x + y >= 1.0 else 0.0
+        inputs.append([x, y])
+        targets.append([target])
+    return inputs, targets

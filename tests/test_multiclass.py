@@ -26,5 +26,13 @@ class MultiClassTests(unittest.TestCase):
             validate_multiclass_dataset([[0, 0]] * 10, [0] * 10)
 
 
+
+    def test_model_serialization_preserves_class_labels(self):
+        model = MultiClassNetwork([2, 4, 3], seed=3)
+        model.class_labels = [2, 5, 9]
+        restored = MultiClassNetwork.from_dict(model.to_dict())
+        self.assertEqual(restored.class_labels, [2, 5, 9])
+        self.assertEqual(restored.predict([0.2, 0.7]), model.predict([0.2, 0.7]))
+
 if __name__ == "__main__":
     unittest.main()

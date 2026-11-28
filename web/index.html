@@ -104,8 +104,19 @@
           <div id="trace-output" class="trace-output"><p class="empty">Train or load a model, then inspect an input.</p></div>
         </section>
 
+        <section class="panel backprop-panel">
+          <div class="panel-heading"><span class="step">06</span><h2>Backpropagation playground</h2><span class="pill">ONE LEARNING STEP</span></div>
+          <p class="hint">Choose one example and let the network practise once. It compares its guess with the answer, sends an error signal backward, and slightly adjusts its weights.</p>
+          <div class="trace-controls backprop-controls">
+            <label for="backprop-input">Input values</label><input id="backprop-input" type="text" value="0,1" placeholder="0,1">
+            <label for="backprop-target">Correct answer</label><input id="backprop-target" type="text" value="1" placeholder="1">
+            <button id="backprop-run" class="secondary" disabled>Run one learning step</button>
+          </div>
+          <div id="backprop-output" class="trace-output"><p class="empty">Train or load a model to explore one learning step.</p></div>
+        </section>
+
         <section class="panel results-panel">
-          <div class="panel-heading"><span class="step">06</span><h2>Test predictions</h2></div>
+          <div class="panel-heading"><span class="step">07</span><h2>Test predictions</h2></div>
           <div class="table-wrap"><table><thead><tr><th>INPUT A</th><th>INPUT B</th><th>EXPECTED</th><th>NETWORK OUTPUT</th><th>RESULT</th></tr></thead><tbody id="results"><tr><td colspan="5" class="empty">No training results yet.</td></tr></tbody></table></div>
         </section>
       </div>

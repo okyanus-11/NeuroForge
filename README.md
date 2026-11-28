@@ -22,6 +22,7 @@ NeuroForge is a learning-focused project for building, training, and visualizing
 - Export trained models as portable JSON.
 - Import saved models and run predictions on new input values.
 - Inspect forward propagation with layer-by-layer weighted sums and neuron activations.
+- Animate signals moving through the network, layer by layer.
 - Explore one backpropagation step, including error signals and before/after weight values.
 - Live learning curve, prediction accuracy, and test predictions.
 - Built-in XOR, AND, and OR datasets.

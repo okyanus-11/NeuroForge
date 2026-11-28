@@ -55,6 +55,7 @@ async function refreshLibrary() {
               : "Loaded " + item.name + ". Enter an input and run a prediction.";
           } else if (record.task === "image_classification") {
             activeVisionDataset = {images: record.inputs, labels: record.targets, image_size: record.image_size};
+            $("vision-files").value = "";
             $("vision-results").textContent = "Loaded " + record.rows + " images across " + record.classes.join(", ") + ". Train the CNN when ready.";
           } else if (record.task === "regression") {
             $("regression-csv").value = ["x1,x2,target", ...record.inputs.map((x, i) => [...x, record.targets[i][0]].join(","))].join("\n");

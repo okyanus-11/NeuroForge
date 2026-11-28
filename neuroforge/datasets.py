@@ -121,3 +121,75 @@ def make_synthetic_dataset(kind, count=200, seed=11):
         inputs.append([x, y])
         targets.append([target])
     return inputs, targets
+
+
+def validate_multiclass_dataset(inputs, labels):
+    """Validate two-feature rows and integer class labels, then one-hot encode."""
+    if not isinstance(inputs, (list, tuple)) or not isinstance(labels, (list, tuple)) or not 10 <= len(inputs) <= 2000 or len(inputs) != len(labels):
+        raise ValueError("Multi-class data must contain 10 to 2000 matching rows")
+    checked_inputs, raw_labels = [], []
+    for row, label in zip(inputs, labels):
+        if not isinstance(row, (list, tuple)) or len(row) != 2:
+            raise ValueError("Each sample must contain exactly two input features")
+        values = [float(value) for value in row]
+        if not all(math.isfinite(value) for value in values):
+            raise ValueError("Input features must be finite numbers")
+        numeric_label = float(label)
+        if not math.isfinite(numeric_label) or not numeric_label.is_integer() or not 0 <= numeric_label <= 9:
+            raise ValueError("Class labels must be whole numbers from 0 to 9")
+        checked_inputs.append(values)
+        raw_labels.append(int(numeric_label))
+    classes = sorted(set(raw_labels))
+    if len(classes) < 3:
+        raise ValueError("Provide at least three different classes")
+    if len(classes) > 10:
+        raise ValueError("At most ten classes are supported")
+    mapping = {label: index for index, label in enumerate(classes)}
+    one_hot = [[1.0 if mapping[label] == index else 0.0 for index in range(len(classes))]
+               for label in raw_labels]
+    return checked_inputs, one_hot, classes
+
+
+def multiclass_metrics(targets, probabilities):
+    """Return accuracy and a per-class confusion matrix for softmax outputs."""
+    if not targets or len(targets) != len(probabilities):
+        raise ValueError("Targets and predictions must be non-empty and equally sized")
+    class_count = len(targets[0])
+    if class_count < 3 or any(len(row) != class_count for row in targets + probabilities):
+        raise ValueError("Inconsistent multi-class output dimensions")
+    expected = [max(range(class_count), key=row.__getitem__) for row in targets]
+    predicted = [max(range(class_count), key=row.__getitem__) for row in probabilities]
+    matrix = [[0 for _ in range(class_count)] for _ in range(class_count)]
+    for truth, guess in zip(expected, predicted):
+        matrix[truth][guess] += 1
+    correct = sum(matrix[i][i] for i in range(class_count))
+    per_class = []
+    for index in range(class_count):
+        tp = matrix[index][index]
+        fp = sum(matrix[row][index] for row in range(class_count) if row != index)
+        fn = sum(matrix[index][col] for col in range(class_count) if col != index)
+        precision = tp / (tp + fp) if tp + fp else 0.0
+        recall = tp / (tp + fn) if tp + fn else 0.0
+        f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+        per_class.append({"class": index, "precision": precision, "recall": recall, "f1": f1})
+    return {"accuracy": correct / len(expected), "confusion_matrix": matrix,
+            "per_class": per_class, "sample_count": len(expected)}
+
+
+def make_three_class_dataset(count=300, seed=23):
+    """Create three overlapping 2D clusters for multi-class practice."""
+    import random
+    if not 30 <= count <= 2000:
+        raise ValueError("Sample count must be between 30 and 2000")
+    rng = random.Random(seed)
+    centers = [(0.22, 0.25), (0.78, 0.25), (0.50, 0.78)]
+    inputs, labels = [], []
+    for index in range(count):
+        label = index % 3
+        cx, cy = centers[label]
+        inputs.append([min(1.0, max(0.0, rng.gauss(cx, 0.12))),
+                       min(1.0, max(0.0, rng.gauss(cy, 0.12)))])
+        labels.append(label)
+    order = list(range(count))
+    rng.shuffle(order)
+    return [inputs[i] for i in order], [labels[i] for i in order]

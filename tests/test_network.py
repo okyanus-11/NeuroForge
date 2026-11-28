@@ -95,6 +95,20 @@ class NeuralNetworkTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             network.train_sample([0.0, 1.0], [1.0])
 
+    def test_minibatch_training_and_l2_configuration(self):
+        network = NeuralNetwork([2, 5, 1], learning_rate=0.03, seed=7,
+                                optimizer="adam", l2=0.01)
+        history = network.train(XOR_INPUTS, XOR_TARGETS, epochs=200, batch_size=2)
+        self.assertEqual(len(history), 200)
+        self.assertEqual(network.to_dict()["l2"], 0.01)
+        restored = NeuralNetwork.from_dict(network.to_dict())
+        self.assertEqual(restored.l2, 0.01)
+
+    def test_invalid_batch_size_is_rejected(self):
+        network = NeuralNetwork([2, 2, 1], seed=1)
+        with self.assertRaises(ValueError):
+            network.train(XOR_INPUTS, XOR_TARGETS, epochs=2, batch_size=5)
+
     def test_unknown_optimizer_and_loss_are_rejected(self):
         with self.assertRaises(ValueError):
             NeuralNetwork([2, 1], optimizer="magic")

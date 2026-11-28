@@ -198,7 +198,8 @@ trainButton.addEventListener("click", async () => {
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({
         dataset: $("dataset").value,
-        hidden_layers: $("layers").value.split(",").map(value => Number(value.trim())),\n        hidden_activation: $("activation").value,
+        hidden_layers: $("layers").value.split(",").map(value => Number(value.trim())),
+        hidden_activation: $("activation").value,
         epochs: Number($("epochs").value),
         learning_rate: Number($("rate").value),
         ...customData

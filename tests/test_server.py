@@ -147,5 +147,21 @@ class ServerApiTests(unittest.TestCase):
         self.assertIn(result["predicted_class"], trained["class_labels"])
         self.assertAlmostEqual(sum(result["probabilities"]), 1.0, places=6)
 
+
+    def test_custom_multiclass_csv_data_accepts_nonsequential_labels(self):
+        inputs = []
+        labels = []
+        for index in range(30):
+            label = [2, 5, 9][index % 3]
+            center = {2: (0.2, 0.2), 5: (0.8, 0.2), 9: (0.5, 0.8)}[label]
+            inputs.append([center[0] + (index % 4) * 0.005, center[1] + (index % 5) * 0.005])
+            labels.append(label)
+        result = self.post_json("/api/train-multiclass", {
+            "dataset": "custom", "custom_inputs": inputs, "custom_labels": labels,
+            "epochs": 10, "hidden_layers": [5],
+        })
+        self.assertEqual(result["class_labels"], [2, 5, 9])
+        self.assertEqual(result["model"]["class_labels"], [2, 5, 9])
+
 if __name__ == "__main__":
     unittest.main()

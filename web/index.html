@@ -161,6 +161,17 @@
           <div id="backprop-output" class="trace-output"><p class="empty">Train or load a model to explore one learning step.</p></div>
         </section>
 
+        <section class="panel multiclass-panel">
+          <div class="panel-heading"><span class="step">09</span><h2>Multi-class classification</h2><span class="pill">THREE CLASSES</span></div>
+          <p class="hint">Unlike the first trainer, this model can choose between three categories instead of just yes/no. It learns from three groups of example points.</p>
+          <div class="field-row">
+            <div><label for="multi-epochs">Training epochs</label><input id="multi-epochs" type="number" min="1" max="20000" value="800"></div>
+            <div><label for="multi-layers">Hidden layers</label><input id="multi-layers" type="text" value="8,6"></div>
+          </div>
+          <label for="multi-rate">Learning rate</label><input id="multi-rate" type="number" min="0.0001" max="2" step="0.001" value="0.05">
+          <button id="multi-train" class="secondary">Train three-class model</button>
+          <div id="multi-results" class="trace-output"><p class="empty">Run a multi-class experiment to see its accuracy and confusion matrix.</p></div>
+        </section>
         <section class="panel results-panel">
           <div class="panel-heading"><span class="step">08</span><h2>Dataset predictions</h2></div>
           <div class="table-wrap"><table><thead><tr><th>INPUT A</th><th>INPUT B</th><th>EXPECTED</th><th>NETWORK OUTPUT</th><th>RESULT</th></tr></thead><tbody id="results"><tr><td colspan="5" class="empty">No training results yet.</td></tr></tbody></table></div>

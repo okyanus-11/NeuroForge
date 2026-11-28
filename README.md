@@ -20,6 +20,7 @@ NeuroForge is a learning-focused project for building, training, and visualizing
 - Selectable hidden-layer activations: sigmoid, tanh, ReLU, and linear.
 - Import custom binary-classification datasets from CSV (two inputs and one target).
 - Export trained models as portable JSON.
+- Import saved models and run predictions on new input values.
 - Live learning curve, prediction accuracy, and test predictions.
 - Built-in XOR, AND, and OR datasets.
 - Automated tests and GitHub Actions CI.
@@ -106,7 +107,7 @@ A neural network learns by adjusting numerical parameters called **weights** and
 - [x] Add built-in logic datasets and training metrics.
 - [x] Support deeper network architectures.
 - [x] Import custom CSV classification datasets.
-- [x] Export and load trained model files.
+- [x] Export, load, and run inference with trained model files.
 - [ ] Add more optimizers and loss functions.
 - [ ] Add step-by-step forward/backpropagation inspection.
 

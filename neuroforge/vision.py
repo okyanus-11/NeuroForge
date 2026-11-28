@@ -186,8 +186,11 @@ def predict_cnn(model_data, pixels):
     classes = model_data.get("classes")
     if not isinstance(size, int) or not 8 <= size <= 64 or not isinstance(classes, list) or not 2 <= len(classes) <= 10:
         raise ValueError("Invalid CNN architecture metadata")
-    checked, _, _ = validate_image_dataset([pixels, pixels, pixels],
-                                            [classes[0], classes[0], classes[1]], size)
+    if not isinstance(pixels, list) or len(pixels) != size * size:
+        raise ValueError(f"Image must contain {size * size} grayscale pixels")
+    checked = [float(value) for value in pixels]
+    if not all(math.isfinite(value) and 0 <= value <= 1 for value in checked):
+        raise ValueError("Image pixels must be finite values between 0 and 1")
     torch, nn, _, _ = _torch()
     model_type = _architecture(torch, nn, len(classes))
     model = model_type()
@@ -200,7 +203,7 @@ def predict_cnn(model_data, pixels):
     device, device_name = _device(torch)
     model.to(device).eval()
     with torch.no_grad():
-        tensor = torch.tensor(checked[0], dtype=torch.float32).reshape(1, 1, size, size).to(device)
+        tensor = torch.tensor(checked, dtype=torch.float32).reshape(1, 1, size, size).to(device)
         probabilities = torch.softmax(model(tensor), dim=1)[0].cpu().tolist()
     winner = max(range(len(probabilities)), key=probabilities.__getitem__)
     return {"predicted_class": classes[winner], "probabilities": dict(zip(classes, probabilities)),

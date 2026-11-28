@@ -58,7 +58,7 @@ $("model-file").addEventListener("change", async (event) => {
 });
 
 $("predict").addEventListener("click", async () => {
-  if (!importedModel) return;
+  if (!activeModel) return;
   const cells = $("predict-input").value.split(",").map(value => value.trim());
   const inputs = cells.map(Number);
   if (cells.some(value => value === "") || !inputs.every(Number.isFinite)) {
@@ -74,7 +74,7 @@ $("predict").addEventListener("click", async () => {
     const response = await fetch("/api/predict", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({model: importedModel, inputs})
+      body: JSON.stringify({model: activeModel, inputs})
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Prediction failed");
@@ -520,6 +520,9 @@ trainButton.addEventListener("click", async () => {
     $("inspect").disabled = false;
     $("animate").disabled = false;
     $("backprop-run").disabled = false;
+    $("predict").disabled = false;
+    $("predict-input").value = data.inputs[0].join(",");
+    $("predict-result").textContent = "Model trained. Enter any input values and run a prediction.";
     $("trace-input").value = data.inputs[0].join(",");
     $("backprop-input").value = data.inputs[0].join(",");
     $("backprop-target").value = data.targets[0].toString();

@@ -1,6 +1,16 @@
 const $ = (id) => document.getElementById(id);
 const trainButton = $("train");
 $("rate").addEventListener("input", () => $("rate-value").textContent = Number($("rate").value).toFixed(2));
+$("dataset").addEventListener("change", () => {
+  $("custom-dataset").hidden = $("dataset").value !== "custom";
+});
+$("csv-file").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  if (file) $("csv-data").value = await file.text();
+});
+$("sample-csv").addEventListener("click", () => {
+  $("csv-data").value = "x1,x2,target\\n0,0,0\\n0,1,1\\n1,0,1\\n1,1,0";
+});
 
 function svgElement(name, attrs = {}) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", name);
@@ -102,14 +112,28 @@ trainButton.addEventListener("click", async () => {
   trainButton.disabled = true; trainButton.textContent = "Training…";
   $("message").className = "message"; $("message").textContent = "The network is learning. Crunching the numbers…";
   try {
+    let customInputs, customTargets;
+    if ($("dataset").value === "custom") {
+      const lines = $("csv-data").value.trim().split(/\\r?\\n/).filter(line => line.trim());
+      if (lines.length && lines[0].replace(/\\s/g, "").toLowerCase() === "x1,x2,target") lines.shift();
+      const rows = lines.map((line, index) => {
+        const values = line.split(",").map(value => Number(value.trim()));
+        if (values.length !== 3 || !values.every(Number.isFinite)) {
+          throw new Error("CSV row " + (index + 1) + " must contain three finite numbers: x1,x2,target");
+        }
+        return values;
+      });
+      if (rows.length < 2 || rows.length > 2000) throw new Error("CSV needs between 2 and 2000 data rows.");
+      customInputs = rows.map(row => row.slice(0, 2));
+      customTargets = rows.map(row => [row[2]]);
+    }
     const response = await fetch("/api/train", {
       method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify({
         dataset:$("dataset").value,
         hidden_layers:$("layers").value.split(",").map(value => Number(value.trim())),
         epochs:Number($("epochs").value),
-        learning_rate:Number($("rate").value)
-      })
+        learning_rate:Number($("rate").value),\n        custom_inputs:customInputs,\n        custom_targets:customTargets\n      })
     });
     const data = await response.json();
     if(!response.ok) throw new Error(data.error || "Training failed");

@@ -10,6 +10,7 @@ from pathlib import Path
 from .datasets import validate_binary_dataset
 from .network import NeuralNetwork
 from .multiclass import MultiClassNetwork
+from .vision import validate_vision_model
 
 ROOT = Path(__file__).resolve().parent.parent
 LIBRARY = ROOT / "data" / "library"
@@ -53,6 +54,8 @@ def save_dataset(name: str, inputs, targets) -> dict:
 def save_model(name: str, model: dict) -> dict:
     if isinstance(model, dict) and model.get("format") == "neuroforge-multiclass":
         checked = MultiClassNetwork.from_dict(model).to_dict()
+    elif isinstance(model, dict) and model.get("format") == "neuroforge-cnn":
+        checked = validate_vision_model(model)
     else:
         checked = NeuralNetwork.from_dict(model).to_dict()
     return _save("models", name, {"model": checked})

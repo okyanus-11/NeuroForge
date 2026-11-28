@@ -91,5 +91,19 @@ class LibraryTests(unittest.TestCase):
         finally:
             library.delete_item("models", saved["id"])
 
+
+    def test_image_dataset_round_trip(self):
+        images = [[0.25] * 784 for _ in range(15)]
+        labels = ["cats"] * 8 + ["dogs"] * 7
+        saved = library.save_dataset("Image set", images, labels,
+                                     task="image_classification", image_size=28)
+        try:
+            loaded = library.load_item("datasets", saved["id"])
+            self.assertEqual(loaded["task"], "image_classification")
+            self.assertEqual(loaded["classes"], ["cats", "dogs"])
+            self.assertEqual(loaded["image_size"], 28)
+        finally:
+            library.delete_item("datasets", saved["id"])
+
 if __name__ == "__main__":
     unittest.main()

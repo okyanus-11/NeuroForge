@@ -176,5 +176,34 @@ class ServerApiTests(unittest.TestCase):
         self.assertIsNotNone(result["evaluation"]["test"])
         self.assertIn("rmse", result["evaluation"]["test"])
 
+
+    def test_training_run_is_saved_in_experiment_history(self):
+        result = self.post_json("/api/train-regression", {
+            "custom_inputs": [[i / 10, i / 20] for i in range(20)],
+            "custom_targets": [[i / 5] for i in range(20)],
+            "epochs": 5, "hidden_layers": [3],
+        })
+        self.assertTrue(result["experiment_id"])
+        with urlopen(self.base_url + "/api/experiments/" + result["experiment_id"], timeout=5) as response:
+            record = json.loads(response.read())
+        self.assertEqual(record["task"], "regression")
+        self.assertIn("test", record["metrics"])
+        request = Request(self.base_url + "/api/experiments/" + result["experiment_id"], method="DELETE")
+        with urlopen(request, timeout=5) as response:
+            self.assertTrue(json.loads(response.read())["deleted"])
+
+    def test_library_api_saves_regression_dataset(self):
+        saved = self.post_json("/api/library/datasets", {
+            "name": "Regression API data", "task": "regression",
+            "inputs": [[i / 10, i / 20] for i in range(10)],
+            "targets": [[i * 0.2] for i in range(10)],
+        })
+        with urlopen(self.base_url + "/api/library/datasets/" + saved["id"], timeout=5) as response:
+            loaded = json.loads(response.read())
+        self.assertEqual(loaded["task"], "regression")
+        request = Request(self.base_url + "/api/library/datasets/" + saved["id"], method="DELETE")
+        with urlopen(request, timeout=5) as response:
+            self.assertTrue(json.loads(response.read())["deleted"])
+
 if __name__ == "__main__":
     unittest.main()

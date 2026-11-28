@@ -71,7 +71,15 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
             dataset_name = payload.get("dataset", "xor")
             if dataset_name not in DATASETS:
                 raise ValueError("Dataset must be xor, and, or or")
-            hidden = int(payload.get("hidden_neurons", 4))
+            hidden_layers = payload.get("hidden_layers")
+            if hidden_layers is None:
+                hidden_layers = [int(payload.get("hidden_neurons", 4))]
+            if (
+                not isinstance(hidden_layers, list)
+                or not 1 <= len(hidden_layers) <= 5
+                or any(not isinstance(size, int) or not 1 <= size <= 32 for size in hidden_layers)
+            ):
+                raise ValueError("Use 1 to 5 hidden layers, each with 1 to 32 neurons")
             epochs = int(payload.get("epochs", 5000))
             learning_rate = float(payload.get("learning_rate", 0.8))
             if not 1 <= hidden <= 32:
@@ -83,7 +91,7 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
 
             inputs, targets = DATASETS[dataset_name]
             network = NeuralNetwork(
-                [2, hidden, 1],
+                [2, *hidden_layers, 1],
                 activations=["sigmoid", "sigmoid"],
                 learning_rate=learning_rate,
                 seed=7,
@@ -100,6 +108,7 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 "history": history[::stride],
                 "weights": network.weights,
                 "biases": network.biases,
+                "model": network.to_dict(),
             })
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})

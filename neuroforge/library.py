@@ -11,10 +11,12 @@ from .datasets import validate_binary_dataset
 from .network import NeuralNetwork
 from .multiclass import MultiClassNetwork
 from .vision import validate_vision_model
+from .regression import validate_regression_dataset
+from .datasets import validate_multiclass_dataset
 
 ROOT = Path(__file__).resolve().parent.parent
 LIBRARY = ROOT / "data" / "library"
-KINDS = {"datasets", "models"}
+KINDS = {"datasets", "models", "experiments"}
 
 
 def _directory(kind: str) -> Path:
@@ -37,18 +39,48 @@ def list_items(kind: str) -> list[dict]:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             items.append({"id": path.stem, "name": data["name"],
-                          "created": data.get("created", "")})
+                          "created": data.get("created", ""),
+                          "task": data.get("task"),
+                          "rows": data.get("rows"),
+                          "classes": data.get("classes")})
         except (OSError, ValueError, KeyError, TypeError):
             continue
     return sorted(items, key=lambda item: item["created"], reverse=True)
 
 
-def save_dataset(name: str, inputs, targets) -> dict:
-    checked_x, checked_y = validate_binary_dataset(inputs, targets)
-    return _save("datasets", name, {
-        "inputs": checked_x, "targets": checked_y,
-        "rows": len(checked_x), "features": 2,
-    })
+def save_dataset(name: str, inputs, targets, task="binary") -> dict:
+    """Save validated binary, regression, or multi-class data."""
+    if task == "binary":
+        checked_x, checked_y = validate_binary_dataset(inputs, targets)
+        payload = {"inputs": checked_x, "targets": checked_y,
+                   "rows": len(checked_x), "features": 2, "task": task}
+    elif task == "regression":
+        checked_x, checked_y = validate_regression_dataset(inputs, targets)
+        payload = {"inputs": checked_x, "targets": checked_y,
+                   "rows": len(checked_x), "features": 2, "task": task}
+    elif task == "multiclass":
+        checked_x, one_hot, classes = validate_multiclass_dataset(inputs, targets)
+        payload = {"inputs": checked_x, "targets": [int(value) for value in targets],
+                   "rows": len(checked_x), "features": 2, "classes": classes, "task": task}
+    else:
+        raise ValueError("Dataset task must be binary, regression, or multiclass")
+    return _save("datasets", name, payload)
+
+
+def save_experiment(name: str, task: str, config: dict, metrics: dict,
+                    history=None) -> dict:
+    """Persist a compact, reproducible record of a training experiment."""
+    if not isinstance(task, str) or not task.strip():
+        raise ValueError("Experiment task is required")
+    if not isinstance(config, dict) or not isinstance(metrics, dict):
+        raise ValueError("Experiment config and metrics must be objects")
+    record = {"task": task, "config": config, "metrics": metrics,
+              "history": history if isinstance(history, list) else []}
+    try:
+        json.dumps(record, allow_nan=False)
+    except (TypeError, ValueError) as error:
+        raise ValueError("Experiment record must contain finite JSON values") from error
+    return _save("experiments", name, record)
 
 
 def save_model(name: str, model: dict) -> dict:

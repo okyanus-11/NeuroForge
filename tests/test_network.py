@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from neuroforge import NeuralNetwork
-from neuroforge.datasets import XOR_INPUTS, XOR_TARGETS
+from neuroforge.datasets import XOR_INPUTS, XOR_TARGETS, validate_binary_dataset
 
 
 class NeuralNetworkTests(unittest.TestCase):
@@ -73,6 +73,22 @@ class NeuralNetworkTests(unittest.TestCase):
         data["weights"][0][0][0] = float("nan")
         with self.assertRaises(ValueError):
             NeuralNetwork.from_dict(data)
+
+    def test_custom_dataset_validation_accepts_binary_rows(self):
+        inputs, targets = validate_binary_dataset(
+            [[0, 0], [0, 1]],
+            [[0], [1]],
+        )
+        self.assertEqual(inputs, [[0.0, 0.0], [0.0, 1.0]])
+        self.assertEqual(targets, [[0.0], [1.0]])
+
+    def test_custom_dataset_rejects_non_binary_targets(self):
+        with self.assertRaises(ValueError):
+            validate_binary_dataset([[0, 0], [1, 1]], [[0], [0.5]])
+
+    def test_custom_dataset_rejects_non_finite_values(self):
+        with self.assertRaises(ValueError):
+            validate_binary_dataset([[0, float("inf")], [1, 1]], [[0], [1]])
 
     def test_invalid_architecture_is_rejected(self):
         with self.assertRaises(ValueError):

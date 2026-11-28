@@ -2,47 +2,48 @@
 
 **An interactive, from-scratch neural network laboratory.**
 
-NeuroForge is a learning-focused project for building, training, and visualizing artificial neural networks. The goal is to make the inner workings of machine learning understandable—not hide them behind a framework.
+NeuroForge is a learning-focused project for building, training, and visualizing artificial neural networks. It makes the inner workings of machine learning visible instead of hiding them behind a framework.
 
 ## Current status
 
-🚧 Early development — Milestone 1: a working neural-network engine.
+🚧 Early development — the first working browser laboratory is available.
 
-### What works now
-- Fully connected feed-forward neural networks.
-- Configurable layer sizes and activation functions.
+### Features
+- Fully connected feed-forward neural networks implemented in pure Python.
 - Forward propagation and backpropagation.
-- Mean squared error loss and stochastic gradient descent.
-- Reproducible weight initialization.
-- A runnable XOR learning demo.
-- Automated tests using Python's standard library.
+- Sigmoid, tanh, ReLU, and linear activation functions.
+- Mean squared error and stochastic gradient descent.
+- Reproducible initialization and training.
+- Interactive browser UI with network architecture visualization.
+- Live learning curve, prediction accuracy, and test predictions.
+- Built-in XOR, AND, and OR datasets.
+- Automated tests and GitHub Actions CI.
 
-### Roadmap
-- [x] Build a neural-network engine from scratch.
-- [x] Train a network to solve XOR.
-- [ ] Add more datasets and training metrics.
-- [ ] Add model save/load support.
-- [ ] Build an interactive visualization interface.
-- [ ] Add a dataset playground.
-- [ ] Add more optimizers and network types.
+## Run NeuroForge
 
-## Quick start
-
-Requires Python 3.10 or newer. The core engine has **no third-party dependencies**.
+Requires Python 3.10 or newer. No third-party packages are required.
 
 ```bash
 git clone https://github.com/okyanus-11/NeuroForge.git
 cd NeuroForge
+python -m neuroforge.server
+```
+
+Open **http://127.0.0.1:8000** in your browser.
+
+To run the terminal XOR demonstration:
+
+```bash
 python -m neuroforge.demo
 ```
 
-Run the tests:
+Run the test suite:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-## Use the engine
+## Use the engine in Python
 
 ```python
 from neuroforge import NeuralNetwork
@@ -66,23 +67,41 @@ for sample in inputs:
 ## Project structure
 
 ```text
-neuroforge/
+NeuroForge/
 ├── neuroforge/
 │   ├── __init__.py
 │   ├── activations.py
 │   ├── datasets.py
 │   ├── demo.py
-│   └── network.py
+│   ├── network.py
+│   └── server.py
 ├── tests/
 │   └── test_network.py
+├── web/
+│   ├── index.html
+│   ├── app.js
+│   └── style.css
+├── .github/workflows/tests.yml
+├── pyproject.toml
 ├── .gitignore
-├── LICENSE
 └── README.md
 ```
 
 ## Learning note
 
-A neural network does not understand examples the way a person does. It adjusts numerical parameters called **weights** and **biases** so that its predictions become closer to the expected answers. NeuroForge exposes those calculations so they can be explored.
+A neural network learns by adjusting numerical parameters called **weights** and **biases** so its predictions become closer to expected answers. NeuroForge exposes those calculations and visualizes the network so you can experiment with them.
+
+## Roadmap
+
+- [x] Implement a neural-network engine from scratch.
+- [x] Train a network to solve XOR.
+- [x] Build a browser-based visualization laboratory.
+- [x] Add built-in logic datasets and training metrics.
+- [ ] Add CSV dataset importing and custom datasets.
+- [ ] Add model save/load support.
+- [ ] Add layer editing and deeper architectures.
+- [ ] Add more optimizers and loss functions.
+- [ ] Add step-by-step forward/backpropagation inspection.
 
 ## License
 

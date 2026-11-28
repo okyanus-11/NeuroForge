@@ -136,5 +136,16 @@ class ServerApiTests(unittest.TestCase):
         self.assertIsNotNone(result["evaluation"]["test"])
         self.assertEqual(len(result["evaluation"]["test"]["confusion_matrix"]), 3)
 
+
+    def test_multiclass_model_can_run_inference(self):
+        trained = self.post_json("/api/train-multiclass", {
+            "dataset": "three_class", "epochs": 20, "hidden_layers": [5],
+        })
+        result = self.post_json("/api/predict-multiclass", {
+            "model": trained["model"], "inputs": [0.5, 0.5],
+        })
+        self.assertIn(result["predicted_class"], trained["class_labels"])
+        self.assertAlmostEqual(sum(result["probabilities"]), 1.0, places=6)
+
 if __name__ == "__main__":
     unittest.main()

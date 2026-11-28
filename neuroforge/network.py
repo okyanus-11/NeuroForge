@@ -239,6 +239,8 @@ class NeuralNetwork:
             current_delta = []
             for neuron_index, z in enumerate(z_values[layer_index]):
                 downstream = sum(next_weights[n][neuron_index] * next_delta[n] for n in range(len(next_delta)))
+                if self.residual and layer_index + 1 < last and self.layer_sizes[layer_index + 1] == self.layer_sizes[layer_index + 2]:
+                    downstream += next_delta[neuron_index]
                 output = values[layer_index + 1][neuron_index]
                 current_delta.append(downstream * derivative(self.activations[layer_index], z, output))
             deltas[layer_index] = current_delta

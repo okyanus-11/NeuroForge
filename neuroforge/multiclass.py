@@ -121,10 +121,14 @@ class MultiClassNetwork:
             checked_w.append(rows)
             checked_b.append(biases_checked)
         network.weights, network.biases = checked_w, checked_b
+        network.class_labels = data.get("class_labels", list(range(network.layer_sizes[-1])))
+        if not isinstance(network.class_labels, list) or len(network.class_labels) != network.layer_sizes[-1]:
+            raise ValueError("Invalid multi-class label mapping")
         return network
 
     def to_dict(self):
         return {"format": "neuroforge-multiclass", "version": 1,
                 "layer_sizes": self.layer_sizes, "activation": self.activation,
                 "learning_rate": self.learning_rate,
+                "class_labels": getattr(self, "class_labels", list(range(self.layer_sizes[-1]))),
                 "weights": self.weights, "biases": self.biases}

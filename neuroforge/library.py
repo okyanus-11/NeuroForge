@@ -68,7 +68,7 @@ def save_dataset(name: str, inputs, targets, task="binary") -> dict:
 
 
 def save_experiment(name: str, task: str, config: dict, metrics: dict,
-                    history=None) -> dict:
+                    history=None, model=None) -> dict:
     """Persist a compact, reproducible record of a training experiment."""
     if not isinstance(task, str) or not task.strip():
         raise ValueError("Experiment task is required")
@@ -76,6 +76,13 @@ def save_experiment(name: str, task: str, config: dict, metrics: dict,
         raise ValueError("Experiment config and metrics must be objects")
     record = {"task": task, "config": config, "metrics": metrics,
               "history": history if isinstance(history, list) else []}
+    if model is not None:
+        if isinstance(model, dict) and model.get("format") == "neuroforge-multiclass":
+            record["model"] = MultiClassNetwork.from_dict(model).to_dict()
+        elif isinstance(model, dict) and model.get("format") == "neuroforge-cnn":
+            record["model"] = validate_vision_model(model)
+        else:
+            record["model"] = NeuralNetwork.from_dict(model).to_dict()
     try:
         json.dumps(record, allow_nan=False)
     except (TypeError, ValueError) as error:

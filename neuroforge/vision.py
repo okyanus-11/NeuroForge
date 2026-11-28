@@ -178,6 +178,28 @@ def train_cnn(images, labels, image_size=28, epochs=12, batch_size=16, learning_
     }
 
 
+
+def validate_vision_model(data):
+    """Check a serialized CNN model is safe to store as JSON."""
+    if not isinstance(data, dict) or data.get("format") != "neuroforge-cnn" or data.get("version") != 1:
+        raise ValueError("Not a supported NeuroForge CNN model")
+    size, classes, state = data.get("image_size"), data.get("classes"), data.get("state_dict")
+    if not isinstance(size, int) or not 8 <= size <= 64:
+        raise ValueError("Invalid CNN image size")
+    if not isinstance(classes, list) or not 2 <= len(classes) <= 10 or any(not isinstance(v, str) or not v for v in classes):
+        raise ValueError("Invalid CNN class labels")
+    if not isinstance(state, dict) or len(state) < 10:
+        raise ValueError("CNN state dictionary is missing")
+    def check(value):
+        if isinstance(value, list):
+            return all(check(item) for item in value)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return math.isfinite(float(value))
+        return isinstance(value, int) and value >= 0
+    if not all(isinstance(key, str) and check(value) for key, value in state.items()):
+        raise ValueError("CNN weights must contain finite numeric arrays")
+    return data
+
 def predict_cnn(model_data, pixels):
     """Predict one flattened grayscale image with a serialized CNN."""
     if not isinstance(model_data, dict) or model_data.get("format") != "neuroforge-cnn" or model_data.get("version") != 1:

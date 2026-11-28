@@ -47,6 +47,13 @@ function drawNetwork(data) {
     svg.append(circle, label);
   }));
   $("architecture").textContent = sizes.join(" — ");
+  const labels = $("layer-labels");
+  labels.replaceChildren();
+  sizes.forEach((_, index) => {
+    const item = document.createElement("span");
+    item.textContent = index === 0 ? "INPUT" : index === sizes.length - 1 ? "OUTPUT" : "HIDDEN " + index;
+    labels.appendChild(item);
+  });
 }
 
 function drawChart(history) {
@@ -99,7 +106,7 @@ trainButton.addEventListener("click", async () => {
       method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify({
         dataset:$("dataset").value,
-        hidden_neurons:Number($("neurons").value),
+        hidden_layers:$("layers").value.split(",").map(value => Number(value.trim())),
         epochs:Number($("epochs").value),
         learning_rate:Number($("rate").value)
       })
@@ -107,6 +114,14 @@ trainButton.addEventListener("click", async () => {
     const data = await response.json();
     if(!response.ok) throw new Error(data.error || "Training failed");
     drawNetwork(data); drawChart(data.history); showResults(data);
+    $("export").disabled = false;
+    $("export").onclick = () => {
+      const blob = new Blob([JSON.stringify(data.model, null, 2)], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = "neuroforge-model.json"; link.click();
+      URL.revokeObjectURL(url);
+    };
     $("loss").textContent = data.loss.toFixed(6);
     $("epoch-count").textContent = Number($("epochs").value).toLocaleString();
     $("message").textContent = "Training complete. Hover over a connection to inspect its weight.";

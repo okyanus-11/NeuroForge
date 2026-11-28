@@ -102,5 +102,29 @@ class ServerApiTests(unittest.TestCase):
         self.assertEqual(error.exception.code, 400)
 
 
+
+    def test_learning_rate_sweep_returns_ranked_combinations(self):
+        result = self.post_json("/api/sweep", {
+            "dataset": "and", "hidden_layers": [3], "epochs": 5,
+            "batch_size": 1, "learning_rate": 0.1,
+        })
+        self.assertEqual(len(result["results"]), 15)
+        self.assertEqual(result["optimizers_tested"], 3)
+        self.assertEqual(result["score_partition"], "train")
+
+    def test_persistent_library_api_saves_loads_and_deletes_model(self):
+        trained = self.post_json("/api/train", {
+            "dataset": "and", "hidden_layers": [2], "epochs": 5,
+        })
+        saved = self.post_json("/api/library/models", {
+            "name": "API test model", "model": trained["model"],
+        })
+        with urlopen(self.base_url + "/api/library/models/" + saved["id"], timeout=5) as response:
+            loaded = json.loads(response.read())
+        self.assertEqual(loaded["name"], "API test model")
+        request = Request(self.base_url + "/api/library/models/" + saved["id"], method="DELETE")
+        with urlopen(request, timeout=5) as response:
+            self.assertTrue(json.loads(response.read())["deleted"])
+
 if __name__ == "__main__":
     unittest.main()

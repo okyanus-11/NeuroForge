@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>NeuroForge — Neural Network Lab</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">N</span><span>NEUROFORGE</span></a>
+    <span class="top-label"><i></i> LOCAL LABORATORY</span>
+  </header>
+
+  <main class="layout">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">MACHINE LEARNING · EXPERIMENT 001</p>
+        <h1>Teach a network<br><span>to recognize patterns.</span></h1>
+        <p class="subhead">Configure a tiny neural network, train it, and watch its connections change as it learns.</p>
+      </div>
+      <div class="status-card"><span class="status-dot"></span><div><b>Engine ready</b><small>Pure Python · From scratch</small></div></div>
+    </section>
+
+    <section class="workspace">
+      <aside class="panel controls">
+        <div class="panel-heading"><span class="step">01</span><h2>Experiment setup</h2></div>
+        <label for="dataset">Training dataset</label>
+        <select id="dataset">
+          <option value="xor">XOR — learn a non-linear rule</option>
+          <option value="and">AND — all inputs must be 1</option>
+          <option value="or">OR — at least one input is 1</option>
+        </select>
+        <div class="field-row">
+          <div><label for="neurons">Hidden neurons</label><input id="neurons" type="number" min="1" max="32" value="4"></div>
+          <div><label for="epochs">Training epochs</label><input id="epochs" type="number" min="1" max="50000" step="500" value="10000"></div>
+        </div>
+        <label for="rate">Learning rate <strong id="rate-value">0.80</strong></label>
+        <input id="rate" type="range" min="0.05" max="2" step="0.05" value="0.8">
+        <button id="train" class="primary"><span>▶</span> Train network</button>
+        <p id="message" class="message">Ready when you are. Pick a dataset and train.</p>
+        <div class="divider"></div>
+        <div class="panel-heading compact"><span class="step">02</span><h2>What am I seeing?</h2></div>
+        <div class="legend"><span class="line positive"></span> Positive weight <span class="line negative"></span> Negative weight</div>
+        <p class="hint">Lines connect neurons. Their thickness represents weight strength. The network adjusts these values during training.</p>
+      </aside>
+
+      <div class="main-column">
+        <section class="panel network-panel">
+          <div class="panel-heading"><span class="step">03</span><h2>Network architecture</h2><span class="pill" id="architecture">2 — 4 — 1</span></div>
+          <div class="network-wrap">
+            <svg id="network" viewBox="0 0 720 330" role="img" aria-label="Neural network diagram">
+              <text x="360" y="165" text-anchor="middle" class="svg-placeholder">Train the network to see its connections.</text>
+            </svg>
+          </div>
+          <div class="layer-labels"><span>INPUT</span><span>HIDDEN LAYER</span><span>OUTPUT</span></div>
+        </section>
+
+        <section class="metrics-grid">
+          <article class="panel metric"><span class="metric-label">FINAL LOSS</span><strong id="loss">—</strong><small>Lower is better</small></article>
+          <article class="panel metric"><span class="metric-label">PREDICTION ACCURACY</span><strong id="accuracy">—</strong><small>Threshold: 0.50</small></article>
+          <article class="panel metric"><span class="metric-label">TRAINING EPOCHS</span><strong id="epoch-count">—</strong><small>Full passes over the dataset</small></article>
+        </section>
+
+        <section class="panel chart-panel">
+          <div class="panel-heading"><span class="step">04</span><h2>Learning curve</h2><span class="pill">MEAN SQUARED ERROR</span></div>
+          <canvas id="chart" height="150"></canvas>
+        </section>
+
+        <section class="panel results-panel">
+          <div class="panel-heading"><span class="step">05</span><h2>Test predictions</h2></div>
+          <div class="table-wrap"><table><thead><tr><th>INPUT A</th><th>INPUT B</th><th>EXPECTED</th><th>NETWORK OUTPUT</th><th>RESULT</th></tr></thead><tbody id="results"><tr><td colspan="5" class="empty">No training results yet.</td></tr></tbody></table></div>
+        </section>
+      </div>
+    </section>
+    <footer>NEUROFORGE <span>Built to make machine learning visible.</span><a href="https://github.com/okyanus-11/NeuroForge">SOURCE CODE ↗</a></footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

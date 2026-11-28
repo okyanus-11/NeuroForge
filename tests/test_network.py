@@ -1,0 +1,41 @@
+import unittest
+
+from neuroforge import NeuralNetwork
+from neuroforge.datasets import XOR_INPUTS, XOR_TARGETS
+
+
+class NeuralNetworkTests(unittest.TestCase):
+    def test_predict_has_expected_output_size(self):
+        network = NeuralNetwork([2, 3, 1], seed=1)
+        self.assertEqual(len(network.predict([0.0, 1.0])), 1)
+
+    def test_training_reduces_xor_loss(self):
+        network = NeuralNetwork(
+            [2, 4, 1],
+            activations=["sigmoid", "sigmoid"],
+            learning_rate=0.8,
+            seed=7,
+        )
+        history = network.train(XOR_INPUTS, XOR_TARGETS, epochs=10_000)
+        self.assertLess(history[-1], history[0] * 0.1)
+        predictions = [network.predict(sample)[0] for sample in XOR_INPUTS]
+        for prediction, target in zip(predictions, [0.0, 1.0, 1.0, 0.0]):
+            self.assertEqual(prediction >= 0.5, target == 1.0)
+
+    def test_rejects_wrong_input_size(self):
+        network = NeuralNetwork([2, 1], seed=1)
+        with self.assertRaises(ValueError):
+            network.predict([1.0])
+
+    def test_rejects_wrong_target_size(self):
+        network = NeuralNetwork([2, 1], seed=1)
+        with self.assertRaises(ValueError):
+            network.train_sample([0.0, 1.0], [0.0, 1.0])
+
+    def test_invalid_architecture_is_rejected(self):
+        with self.assertRaises(ValueError):
+            NeuralNetwork([2], seed=1)
+
+
+if __name__ == "__main__":
+    unittest.main()

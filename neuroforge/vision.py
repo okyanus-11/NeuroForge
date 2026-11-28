@@ -202,8 +202,7 @@ def validate_vision_model(data):
 
 def predict_cnn(model_data, pixels):
     """Predict one flattened grayscale image with a serialized CNN."""
-    if not isinstance(model_data, dict) or model_data.get("format") != "neuroforge-cnn" or model_data.get("version") != 1:
-        raise ValueError("Unsupported NeuroForge CNN model")
+    model_data = validate_vision_model(model_data)
     size = model_data.get("image_size")
     classes = model_data.get("classes")
     if not isinstance(size, int) or not 8 <= size <= 64 or not isinstance(classes, list) or not 2 <= len(classes) <= 10:

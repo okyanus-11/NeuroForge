@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
-const trainButton = $("train");\nlet importedModel = null;
+const trainButton = $("train");
+let importedModel = null;
 
 $("rate").addEventListener("input", () => {
   $("rate-value").textContent = Number($("rate").value).toFixed(2);

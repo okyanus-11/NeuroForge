@@ -110,12 +110,16 @@ NeuroForge/
 │   ├── demo.py
 │   ├── network.py
 │   ├── multiclass.py
+│   ├── regression.py
+│   ├── vision.py
 │   ├── library.py
 │   └── server.py
 ├── tests/
 │   ├── test_network.py
 │   ├── test_datasets.py
 │   ├── test_multiclass.py
+│   ├── test_regression.py
+│   ├── test_vision.py
 │   ├── test_library.py
 │   └── test_server.py
 ├── web/

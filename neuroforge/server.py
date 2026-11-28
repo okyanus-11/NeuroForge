@@ -384,6 +384,7 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                                       activation=payload.get("activation", "tanh"),
                                       learning_rate=rate, seed=17)
             history = model.train(train_x, train_y, epochs=epochs)
+            model.class_labels = class_labels
             evaluation = {}
             for name in ("train", "validation", "test"):
                 part_x, part_y = partitions[name]
@@ -413,7 +414,8 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 raise ValueError("Inputs must be finite numbers")
             probabilities = model.predict(values)
             winner = max(range(len(probabilities)), key=probabilities.__getitem__)
-            self._json(200, {"probabilities": probabilities, "predicted_class": winner})
+            labels = getattr(model, "class_labels", list(range(len(probabilities))))
+            self._json(200, {"probabilities": probabilities, "predicted_class": labels[winner]})
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})
 

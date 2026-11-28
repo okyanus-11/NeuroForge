@@ -633,6 +633,10 @@ $("multi-train").addEventListener("click", async () => {
     host.appendChild(matrix);
     activeModel = data.model;
     $("save-model").disabled = false;
+    $("inspect").disabled = true;
+    $("animate").disabled = true;
+    $("backprop-run").disabled = true;
+    $("boundary-run").disabled = true;
     drawNetwork({architecture: data.architecture, weights: data.model.weights});
     $("predict-input").value = "0.5,0.5";
     $("predict").disabled = false;

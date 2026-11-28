@@ -12,6 +12,7 @@ from .datasets import (AND_INPUTS, AND_TARGETS, OR_INPUTS, OR_TARGETS, XOR_INPUT
 from .activations import SUPPORTED_ACTIVATIONS
 from .network import NeuralNetwork
 from .multiclass import MultiClassNetwork
+from .regression import validate_regression_dataset, regression_metrics, split_regression_dataset
 from . import library
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -90,6 +91,9 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
             return
         if route == "/api/predict-multiclass":
             self._predict_multiclass()
+            return
+        if route == "/api/train-regression":
+            self._train_regression()
             return
         if route.startswith("/api/library/"):
             self._library_save(route)
@@ -416,6 +420,49 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
             winner = max(range(len(probabilities)), key=probabilities.__getitem__)
             labels = getattr(model, "class_labels", list(range(len(probabilities))))
             self._json(200, {"probabilities": probabilities, "predicted_class": labels[winner]})
+        except (ValueError, TypeError, json.JSONDecodeError) as error:
+            self._json(400, {"error": str(error)})
+
+
+    def _train_regression(self) -> None:
+        """Train a linear-output MLP and report regression metrics."""
+        try:
+            payload = self._read_json()
+            inputs, targets = validate_regression_dataset(
+                payload.get("custom_inputs"), payload.get("custom_targets"))
+            hidden = payload.get("hidden_layers", [8, 6])
+            if not isinstance(hidden, list) or not 1 <= len(hidden) <= 5 or any(not isinstance(v, int) or not 1 <= v <= 64 for v in hidden):
+                raise ValueError("Use 1 to 5 hidden layers with 1 to 64 neurons")
+            epochs = int(payload.get("epochs", 1000))
+            rate = float(payload.get("learning_rate", 0.03))
+            batch_size = int(payload.get("batch_size", 8))
+            l2 = float(payload.get("l2", 0.0))
+            optimizer = payload.get("optimizer", "adam")
+            if not 1 <= epochs <= 20000 or not 1 <= batch_size <= len(inputs):
+                raise ValueError("Epochs or batch size is outside the supported range")
+            if not math.isfinite(rate) or not 0.0001 <= rate <= 2:
+                raise ValueError("Learning rate must be between 0.0001 and 2")
+            if not math.isfinite(l2) or not 0 <= l2 <= 10:
+                raise ValueError("L2 strength must be between 0 and 10")
+            if optimizer not in ("sgd", "momentum", "adam"):
+                raise ValueError("Unknown optimizer")
+            partitions = split_regression_dataset(inputs, targets, seed=7)
+            train_x, train_y = partitions["train"]
+            model = NeuralNetwork([2, *hidden, 1],
+                activations=["tanh"] * len(hidden) + ["linear"],
+                learning_rate=rate, seed=7, optimizer=optimizer, loss="mse", l2=l2)
+            history = model.train(train_x, train_y, epochs=epochs,
+                                  batch_size=min(batch_size, len(train_x)))
+            evaluation = {}
+            for name in ("train", "validation", "test"):
+                part_x, part_y = partitions[name]
+                evaluation[name] = regression_metrics(
+                    part_y, [model.predict(row) for row in part_x]) if part_x else None
+            stride = max(1, len(history) // 250)
+            self._json(200, {"task": "regression", "model": model.to_dict(),
+                "architecture": model.layer_sizes, "history": history[::stride],
+                "loss": history[-1], "evaluation": evaluation,
+                "split_sizes": {name: len(partitions[name][0]) for name in partitions}})
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})
 

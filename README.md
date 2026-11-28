@@ -14,6 +14,7 @@ NeuroForge is a learning-focused project for building, training, and visualizing
 - Sigmoid, tanh, ReLU, and linear activation functions.
 - Mean squared error and stochastic gradient descent.
 - Reproducible initialization and training.
+- Export and restore trained models as validated JSON files.
 - Interactive browser UI with network architecture visualization.
 - Live learning curve, prediction accuracy, and test predictions.
 - Built-in XOR, AND, and OR datasets.
@@ -97,6 +98,8 @@ A neural network learns by adjusting numerical parameters called **weights** and
 - [x] Train a network to solve XOR.
 - [x] Build a browser-based visualization laboratory.
 - [x] Add built-in logic datasets and training metrics.
+- [x] Support deeper network architectures.
+- [x] Export and load trained model files.
 - [ ] Add CSV dataset importing and custom datasets.
 - [ ] Add model save/load support.
 - [ ] Add layer editing and deeper architectures.

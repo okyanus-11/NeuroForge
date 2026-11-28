@@ -103,9 +103,7 @@ A neural network learns by adjusting numerical parameters called **weights** and
 - [x] Add built-in logic datasets and training metrics.
 - [x] Support deeper network architectures.\n- [x] Import custom CSV classification datasets.
 - [x] Export and load trained model files.
-- [ ] Add CSV dataset importing and custom datasets.
-- [ ] Add model save/load support.
-- [ ] Add layer editing and deeper architectures.
+- [ ] Add more optimizers and loss functions.
 - [ ] Add more optimizers and loss functions.
 - [ ] Add step-by-step forward/backpropagation inspection.
 

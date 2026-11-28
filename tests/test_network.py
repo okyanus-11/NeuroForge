@@ -81,6 +81,26 @@ class NeuralNetworkTests(unittest.TestCase):
         self.assertEqual(restored.optimizer, "adam")
         self.assertEqual(restored.loss_name, "binary_cross_entropy")
 
+
+    def test_optimizer_aware_learning_step_reports_optimizer(self):
+        network = NeuralNetwork([2, 3, 1], learning_rate=0.03, seed=4, optimizer="adam")
+        trace = network.learn_step_trace([0.0, 1.0], [1.0])
+        self.assertEqual(trace["optimizer"], "adam")
+        self.assertNotEqual(trace["layers"][0]["neurons"][0]["weights_before"],
+                            trace["layers"][0]["neurons"][0]["weights_after"])
+
+    def test_binary_cross_entropy_requires_sigmoid_output(self):
+        network = NeuralNetwork([2, 2, 1], activations=["tanh", "linear"],
+                                loss="binary_cross_entropy")
+        with self.assertRaises(ValueError):
+            network.train_sample([0.0, 1.0], [1.0])
+
+    def test_unknown_optimizer_and_loss_are_rejected(self):
+        with self.assertRaises(ValueError):
+            NeuralNetwork([2, 1], optimizer="magic")
+        with self.assertRaises(ValueError):
+            NeuralNetwork([2, 1], loss="mystery")
+
     def test_rejects_non_finite_learning_rate(self):
         with self.assertRaises(ValueError):
             NeuralNetwork([2, 1], learning_rate=float("nan"))

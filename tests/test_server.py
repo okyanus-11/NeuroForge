@@ -126,5 +126,15 @@ class ServerApiTests(unittest.TestCase):
         with urlopen(request, timeout=5) as response:
             self.assertTrue(json.loads(response.read())["deleted"])
 
+
+    def test_multiclass_training_returns_softmax_metrics(self):
+        result = self.post_json("/api/train-multiclass", {
+            "dataset": "three_class", "epochs": 100, "hidden_layers": [8],
+        })
+        self.assertEqual(result["architecture"][-1], 3)
+        self.assertEqual(len(result["class_labels"]), 3)
+        self.assertIsNotNone(result["evaluation"]["test"])
+        self.assertEqual(len(result["evaluation"]["test"]["confusion_matrix"]), 3)
+
 if __name__ == "__main__":
     unittest.main()

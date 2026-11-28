@@ -27,8 +27,8 @@ class NeuralNetwork:
             not isinstance(size, int) or size <= 0 for size in layer_sizes
         ):
             raise ValueError("layer_sizes must contain at least two positive integers")
-        if learning_rate <= 0:
-            raise ValueError("learning_rate must be positive")
+        if not math.isfinite(float(learning_rate)) or learning_rate <= 0:
+            raise ValueError("learning_rate must be a finite positive number")
 
         if activations is None:
             activations = ["sigmoid"] * (len(layer_sizes) - 1)

@@ -334,7 +334,7 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                     history = model.train(train_x, train_y, epochs=epochs,
                                           batch_size=min(batch_size, len(train_x)))
                     scores = {}
-                    for name in ("validation", "test"):
+                    for name in ("train", "validation", "test"):
                         part_x, part_y = partitions[name]
                         if part_x:
                             probs = [model.predict(row)[0] for row in part_x]
@@ -343,7 +343,8 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                             scores[name] = None
                     results.append({"optimizer": optimizer, "learning_rate": rate,
                                     "final_loss": history[-1], "metrics": scores})
-            score_key = "test" if partitions["test"][0] else "validation"
+            score_key = ("test" if partitions["test"][0] else
+                         "validation" if partitions["validation"][0] else "train")
             results.sort(key=lambda item: (-(item["metrics"][score_key]["f1"] if item["metrics"][score_key] else 0),
                                            item["final_loss"]))
             self._json(200, {"results": results, "rates_tested": rates,

@@ -91,6 +91,38 @@ class MultiClassNetwork:
             history.append(total_loss / len(inputs))
         return history
 
+
+    @classmethod
+    def from_dict(cls, data):
+        """Restore a multi-class model after validating every parameter shape."""
+        if not isinstance(data, dict) or data.get("format") != "neuroforge-multiclass" or data.get("version") != 1:
+            raise ValueError("Not a supported NeuroForge multi-class model")
+        network = cls(data.get("layer_sizes", []), data.get("activation", "tanh"),
+                      data.get("learning_rate", 0.05), seed=0)
+        weights, biases = data.get("weights"), data.get("biases")
+        if not isinstance(weights, list) or not isinstance(biases, list) or len(weights) != len(network.layer_sizes)-1 or len(biases) != len(weights):
+            raise ValueError("Invalid multi-class model layer data")
+        checked_w, checked_b = [], []
+        for index, (matrix, bias_row) in enumerate(zip(weights, biases)):
+            fan_in, fan_out = network.layer_sizes[index:index+2]
+            if not isinstance(matrix, list) or len(matrix) != fan_out or not isinstance(bias_row, list) or len(bias_row) != fan_out:
+                raise ValueError("Invalid multi-class model shape")
+            rows = []
+            for row in matrix:
+                if not isinstance(row, list) or len(row) != fan_in:
+                    raise ValueError("Invalid multi-class weight row")
+                values = [float(v) for v in row]
+                if not all(math.isfinite(v) for v in values):
+                    raise ValueError("Model parameters must be finite")
+                rows.append(values)
+            biases_checked = [float(v) for v in bias_row]
+            if not all(math.isfinite(v) for v in biases_checked):
+                raise ValueError("Model parameters must be finite")
+            checked_w.append(rows)
+            checked_b.append(biases_checked)
+        network.weights, network.biases = checked_w, checked_b
+        return network
+
     def to_dict(self):
         return {"format": "neuroforge-multiclass", "version": 1,
                 "layer_sizes": self.layer_sizes, "activation": self.activation,

@@ -111,7 +111,7 @@ CNN training is an optional backend: install it with `python -m pip install -e "
 
 ## Experiment history and dataset management
 
-Every training run and learning-rate sweep is recorded locally with its task, configuration, evaluation metrics, and sampled learning curve. Open Experiment history to inspect or delete records. Binary, regression, and multi-class CSV datasets can be saved and reused from the local library.
+Every training run and learning-rate sweep is recorded locally with its task, configuration, evaluation metrics, and sampled learning curve. Open Experiment history to inspect or delete records. Binary, regression, and multi-class CSV datasets plus preprocessed image datasets can be saved and reused from the local library.
 
 ## Current scope and limitations
 

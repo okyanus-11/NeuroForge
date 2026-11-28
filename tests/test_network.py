@@ -44,6 +44,16 @@ class NeuralNetworkTests(unittest.TestCase):
         self.assertEqual(len(trace[2]["weighted_sums"]), 1)
         self.assertEqual(trace[2]["activation"], "sigmoid")
 
+    def test_backpropagation_step_changes_weights_and_reports_error_signals(self):
+        network = NeuralNetwork([2, 2, 1], learning_rate=0.5, seed=5)
+        before = [[row[:] for row in layer] for layer in network.weights]
+        trace = network.learn_step_trace([0.0, 1.0], [1.0])
+        self.assertEqual(len(trace["layers"]), 2)
+        self.assertEqual(len(trace["layers"][-1]["neurons"]), 1)
+        self.assertNotEqual(network.weights, before)
+        self.assertIn("weights_before", trace["layers"][0]["neurons"][0])
+        self.assertIn("weights_after", trace["layers"][0]["neurons"][0])
+
     def test_rejects_non_finite_learning_rate(self):
         with self.assertRaises(ValueError):
             NeuralNetwork([2, 1], learning_rate=float("nan"))

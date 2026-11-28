@@ -31,9 +31,11 @@ async function refreshLibrary() {
           if (kind === "models") {
             activeModel = record.model;
             $("predict").disabled = false;
-            $("inspect").disabled = false;
-            $("animate").disabled = false;
-            $("backprop-run").disabled = false;
+            const isMulti = activeModel.format === "neuroforge-multiclass";
+            $("inspect").disabled = isMulti;
+            $("animate").disabled = isMulti;
+            $("backprop-run").disabled = isMulti;
+            $("boundary-run").disabled = isMulti;
             $("save-model").disabled = false;
             drawNetwork({architecture: activeModel.layer_sizes, weights: activeModel.weights});
             $("predict-result").textContent = "Loaded " + item.name + ". Enter an input and run a prediction.";
@@ -127,14 +129,15 @@ $("model-file").addEventListener("change", async (event) => {
   if (!file) return;
   try {
     importedModel = JSON.parse(await file.text());
-    if (importedModel.format !== "neuroforge-model") throw new Error("This is not a NeuroForge model file.");
+    if (!["neuroforge-model", "neuroforge-multiclass"].includes(importedModel.format)) throw new Error("This is not a NeuroForge model file.");
     activeModel = importedModel;
     $("save-model").disabled = false;
     $("predict").disabled = false;
-    $("inspect").disabled = false;
-    $("animate").disabled = false;
-    $("backprop-run").disabled = false;
-    $("boundary-run").disabled = false;
+    const isMulti = importedModel.format === "neuroforge-multiclass";
+    $("inspect").disabled = isMulti;
+    $("animate").disabled = isMulti;
+    $("backprop-run").disabled = isMulti;
+    $("boundary-run").disabled = isMulti;
     trainingSamples = [];
     $("backprop-input").value = (importedModel.layer_sizes[0] === 2 ? "0,1" : Array(importedModel.layer_sizes[0]).fill("0").join(","));
     $("backprop-target").value = Array(importedModel.layer_sizes[importedModel.layer_sizes.length - 1]).fill("1").join(",");
@@ -167,16 +170,18 @@ $("predict").addEventListener("click", async () => {
   $("predict-result").className = "message";
   $("predict-result").textContent = "Running inference…";
   try {
-    const response = await fetch("/api/predict", {
+    const isMulti = activeModel.format === "neuroforge-multiclass";
+    const response = await fetch(isMulti ? "/api/predict-multiclass" : "/api/predict", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({model: activeModel, inputs})
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Prediction failed");
-    $("predict-result").textContent =
-      "Output: " + data.output.map(value => value.toFixed(6)).join(", ") +
-      "  ·  Architecture: " + data.architecture.join(" — ");
+    $("predict-result").textContent = isMulti
+      ? "Predicted class: " + data.predicted_class + " · probabilities: " + data.probabilities.map(value => (value * 100).toFixed(1) + "%").join(", ")
+      : "Output: " + data.output.map(value => value.toFixed(6)).join(", ") +
+        "  ·  Architecture: " + data.architecture.join(" — ");
   } catch (error) {
     $("predict-result").className = "message error";
     $("predict-result").textContent = error.message;
@@ -626,6 +631,12 @@ $("multi-train").addEventListener("click", async () => {
     matrix.textContent = test.confusion_matrix.map((row, i) =>
       "Class " + data.class_labels[i] + ": " + row.join("   ")).join("\n");
     host.appendChild(matrix);
+    activeModel = data.model;
+    $("save-model").disabled = false;
+    drawNetwork({architecture: data.architecture, weights: data.model.weights});
+    $("predict-input").value = "0.5,0.5";
+    $("predict").disabled = false;
+    $("predict-result").textContent = "Multi-class model is active. Try predicting a class above.";
     const note = document.createElement("p");
     note.className = "hint";
     note.textContent = "This is a separate multi-class trainer. Its model uses a softmax output so all class probabilities add up to 100%.";

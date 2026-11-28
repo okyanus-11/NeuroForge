@@ -1,6 +1,7 @@
 import unittest
+import importlib.util
 
-from neuroforge.vision import validate_image_dataset, validate_vision_model
+from neuroforge.vision import validate_image_dataset, validate_vision_model, train_cnn, predict_cnn
 
 
 class VisionValidationTests(unittest.TestCase):
@@ -30,6 +31,20 @@ class VisionValidationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_vision_model(model)
 
+
+
+    @unittest.skipUnless(importlib.util.find_spec("torch"), "PyTorch vision extra is not installed")
+    def test_residual_cnn_trains_and_predicts(self):
+        images, labels = [], []
+        for label, base in (("dark", 0.15), ("bright", 0.85)):
+            for index in range(8):
+                images.append([min(1.0, max(0.0, base + (index % 3) * 0.01))] * 784)
+                labels.append(label)
+        result = train_cnn(images, labels, epochs=1, batch_size=4)
+        self.assertEqual(result["model"]["format"], "neuroforge-cnn")
+        prediction = predict_cnn(result["model"], images[0])
+        self.assertIn(prediction["predicted_class"], ["dark", "bright"])
+        self.assertAlmostEqual(sum(prediction["probabilities"].values()), 1.0, places=5)
 
 if __name__ == "__main__":
     unittest.main()

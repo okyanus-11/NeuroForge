@@ -44,5 +44,38 @@ class LibraryTests(unittest.TestCase):
         finally:
             library.delete_item("models", saved["id"])
 
+
+    def test_regression_dataset_round_trip(self):
+        inputs = [[i / 10, i / 20] for i in range(10)]
+        targets = [[i * 0.5] for i in range(10)]
+        saved = library.save_dataset("Regression set", inputs, targets, task="regression")
+        try:
+            loaded = library.load_item("datasets", saved["id"])
+            self.assertEqual(loaded["task"], "regression")
+            self.assertEqual(len(loaded["targets"]), 10)
+        finally:
+            library.delete_item("datasets", saved["id"])
+
+    def test_multiclass_dataset_round_trip(self):
+        inputs = [[i / 10, i / 20] for i in range(12)]
+        labels = [i % 3 for i in range(12)]
+        saved = library.save_dataset("Classes", inputs, labels, task="multiclass")
+        try:
+            loaded = library.load_item("datasets", saved["id"])
+            self.assertEqual(loaded["classes"], [0, 1, 2])
+            self.assertEqual(loaded["targets"], labels)
+        finally:
+            library.delete_item("datasets", saved["id"])
+
+    def test_experiment_history_round_trip(self):
+        saved = library.save_experiment("Test run", "regression",
+            {"epochs": 20}, {"test": {"rmse": 0.12}}, [1.0, 0.5, 0.2])
+        try:
+            loaded = library.load_item("experiments", saved["id"])
+            self.assertEqual(loaded["task"], "regression")
+            self.assertEqual(loaded["history"], [1.0, 0.5, 0.2])
+        finally:
+            library.delete_item("experiments", saved["id"])
+
 if __name__ == "__main__":
     unittest.main()

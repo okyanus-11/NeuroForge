@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -68,6 +69,8 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
             if length <= 0 or length > 16_384:
                 raise ValueError("Request body must be between 1 byte and 16 KB")
             payload = json.loads(self.rfile.read(length))
+            if not isinstance(payload, dict):
+                raise ValueError("Request body must be a JSON object")
             dataset_name = payload.get("dataset", "xor")
             if dataset_name not in DATASETS:
                 raise ValueError("Dataset must be xor, and, or or")
@@ -82,17 +85,15 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 raise ValueError("Use 1 to 5 hidden layers, each with 1 to 32 neurons")
             epochs = int(payload.get("epochs", 5000))
             learning_rate = float(payload.get("learning_rate", 0.8))
-            if not 1 <= hidden <= 32:
-                raise ValueError("Hidden neurons must be between 1 and 32")
             if not 1 <= epochs <= 50_000:
                 raise ValueError("Epochs must be between 1 and 50000")
-            if not 0.001 <= learning_rate <= 5:
+            if not math.isfinite(learning_rate) or not 0.001 <= learning_rate <= 5:
                 raise ValueError("Learning rate must be between 0.001 and 5")
 
             inputs, targets = DATASETS[dataset_name]
             network = NeuralNetwork(
                 [2, *hidden_layers, 1],
-                activations=["sigmoid", "sigmoid"],
+                activations=["sigmoid"] * (len(hidden_layers) + 1),
                 learning_rate=learning_rate,
                 seed=7,
             )

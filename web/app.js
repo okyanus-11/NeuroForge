@@ -1146,3 +1146,15 @@ $("vision-save-dataset").addEventListener("click", async () => {
     $("message").textContent = "Image dataset saved locally and can be reused later.";
   } catch (error) { host.textContent = error.message; }
 });
+
+
+$("regression-sample").addEventListener("click", () => {
+  const rows = ["x1,x2,target"];
+  for (let index = 0; index < 40; index++) {
+    const x1 = (index % 8) / 7;
+    const x2 = Math.floor(index / 8) / 4;
+    const target = 2 * x1 - 1.5 * x2 + 0.4;
+    rows.push([x1.toFixed(4), x2.toFixed(4), target.toFixed(4)].join(","));
+  }
+  $("regression-csv").value = rows.join("\n");
+});

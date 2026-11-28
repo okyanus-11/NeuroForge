@@ -116,7 +116,7 @@ class NeuralNetwork:
     def save(self, path: str | Path) -> None:
         """Save the model as a portable, human-readable JSON file."""
         Path(path).write_text(
-            json.dumps(self.to_dict(), indent=2, allow_nan=False) + "\\n",
+            json.dumps(self.to_dict(), indent=2, allow_nan=False) + "\n",
             encoding="utf-8",
         )
 

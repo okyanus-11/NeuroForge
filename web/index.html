@@ -64,6 +64,8 @@
         <label for="rate">Learning rate <strong id="rate-value">0.80</strong></label>
         <input id="rate" type="range" min="0.001" max="2" step="0.001" value="0.8">
         <button id="train" class="primary"><span>▶</span> Train network</button>
+        <button id="compare" class="secondary">Compare optimizers</button>
+        <p id="experiment-results" class="message">Run an optimizer comparison to benchmark SGD, Momentum, and Adam with the same dataset.</p>
         <button id="export" class="secondary" disabled>↓ Export trained model</button>
         <div class="model-loader">
           <div class="divider"></div>

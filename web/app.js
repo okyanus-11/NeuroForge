@@ -29,6 +29,9 @@ $("model-file").addEventListener("change", async (event) => {
     activeModel = importedModel;
     $("predict").disabled = false;
     $("inspect").disabled = false;
+    $("backprop-run").disabled = false;
+    $("backprop-input").value = (importedModel.layer_sizes[0] === 2 ? "0,1" : Array(importedModel.layer_sizes[0]).fill("0").join(","));
+    $("backprop-target").value = Array(importedModel.layer_sizes[importedModel.layer_sizes.length - 1]).fill("1").join(",");
     $("predict-result").className = "message";
     $("predict-result").textContent = "Model loaded. Enter inputs and run a prediction.";
   } catch (error) {
@@ -36,6 +39,7 @@ $("model-file").addEventListener("change", async (event) => {
     activeModel = null;
     $("predict").disabled = true;
     $("inspect").disabled = true;
+    $("backprop-run").disabled = true;
     $("predict-result").className = "message error";
     $("predict-result").textContent = error.message;
   }
@@ -137,6 +141,71 @@ async function inspectInput() {
 }
 
 $("inspect").addEventListener("click", inspectInput);
+
+$("backprop-run").addEventListener("click", async () => {
+  if (!activeModel) return;
+  const parse = id => $(id).value.split(",").map(value => value.trim());
+  const inputCells = parse("backprop-input"), targetCells = parse("backprop-target");
+  const inputs = inputCells.map(Number), targets = targetCells.map(Number);
+  if (inputCells.some(value => value === "") || targetCells.some(value => value === "") ||
+      !inputs.every(Number.isFinite) || !targets.every(Number.isFinite)) {
+    $("backprop-output").textContent = "Enter finite comma-separated numbers.";
+    return;
+  }
+  const button = $("backprop-run");
+  button.disabled = true;
+  $("backprop-output").textContent = "Calculating the error and updating weights…";
+  try {
+    const response = await fetch("/api/learn-step", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({model: activeModel, inputs, targets})
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Learning step failed");
+    activeModel = data.model;
+    const output = $("backprop-output");
+    output.replaceChildren();
+    const summary = document.createElement("article");
+    summary.className = "trace-layer";
+    const title = document.createElement("strong");
+    title.textContent = "1. Compare the guess with the correct answer";
+    const detail = document.createElement("p");
+    detail.className = "hint";
+    detail.textContent = "Guess: " + data.prediction_before.map(v => v.toFixed(5)).join(", ") +
+      " · Correct answer: " + data.target.join(", ") + " · Error (loss): " + data.loss.toFixed(6);
+    summary.append(title, detail);
+    output.appendChild(summary);
+    const explanation = document.createElement("p");
+    explanation.className = "hint backprop-explain";
+    explanation.textContent = "2. Send the error signal backward. Each neuron's signal tells it how much it contributed to the mistake. 3. Adjust its weights a little. The learning rate controls the size of that adjustment.";
+    output.appendChild(explanation);
+    data.layers.forEach(layer => {
+      const card = document.createElement("article");
+      card.className = "trace-layer";
+      const heading = document.createElement("strong");
+      heading.textContent = "Layer " + layer.layer + " · error signals and weight changes";
+      card.appendChild(heading);
+      layer.neurons.forEach(neuron => {
+        const row = document.createElement("p");
+        row.className = "hint backprop-neuron";
+        row.textContent = "Neuron " + neuron.neuron + " · error signal " + neuron.error_signal.toFixed(6) +
+          " · weights: [" + neuron.weights_before.map(v => v.toFixed(4)).join(", ") + "] → [" +
+          neuron.weights_after.map(v => v.toFixed(4)).join(", ") + "]";
+        card.appendChild(row);
+      });
+      output.appendChild(card);
+    });
+    drawNetwork({architecture: data.model.layer_sizes, weights: data.model.weights});
+    const done = document.createElement("p");
+    done.className = "hint";
+    done.textContent = "Step complete. The updated model is now active. Run it again to practise another step.";
+    output.appendChild(done);
+  } catch (error) {
+    $("backprop-output").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 
 function svgElement(name, attrs = {}) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", name);
@@ -331,7 +400,10 @@ trainButton.addEventListener("click", async () => {
 
     activeModel = data.model;
     $("inspect").disabled = false;
+    $("backprop-run").disabled = false;
     $("trace-input").value = data.inputs[0].join(",");
+    $("backprop-input").value = data.inputs[0].join(",");
+    $("backprop-target").value = data.targets[0].toString();
     drawNetwork(data);
     drawChart(data.history);
     showResults(data);

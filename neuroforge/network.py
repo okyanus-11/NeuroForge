@@ -22,6 +22,8 @@ class NeuralNetwork:
         activations: Sequence[str] | None = None,
         learning_rate: float = 0.5,
         seed: int | None = None,
+        optimizer: str = "sgd",
+        loss: str = "mse",
     ) -> None:
         if len(layer_sizes) < 2 or any(
             not isinstance(size, int) or size <= 0 for size in layer_sizes
@@ -40,7 +42,20 @@ class NeuralNetwork:
 
         self.layer_sizes = list(layer_sizes)
         self.activations = list(activations)
+        if optimizer not in ("sgd", "momentum", "adam"):
+            raise ValueError("optimizer must be sgd, momentum, or adam")
+        if loss not in ("mse", "binary_cross_entropy"):
+            raise ValueError("loss must be mse or binary_cross_entropy")
         self.learning_rate = float(learning_rate)
+        self.optimizer = optimizer
+        self.loss_name = loss
+        self._step = 0
+        self._velocity_w = []
+        self._velocity_b = []
+        self._moment_w = []
+        self._moment_b = []
+        self._variance_w = []
+        self._variance_b = []
         self._random = random.Random(seed)
 
         self.weights: list[list[list[float]]] = []
@@ -58,6 +73,8 @@ class NeuralNetwork:
         return {
             "format": "neuroforge-model",
             "version": 1,
+            "optimizer": self.optimizer,
+            "loss": self.loss_name,
             "layer_sizes": self.layer_sizes[:],
             "activations": self.activations[:],
             "learning_rate": self.learning_rate,
@@ -78,6 +95,8 @@ class NeuralNetwork:
             activations=data.get("activations"),
             learning_rate=data.get("learning_rate", 0.5),
             seed=0,
+            optimizer=data.get("optimizer", "sgd"),
+            loss=data.get("loss", "mse"),
         )
         weights = data.get("weights")
         biases = data.get("biases")
@@ -241,6 +260,58 @@ class NeuralNetwork:
             "model": self.to_dict(),
         }
 
+
+    def _loss(self, prediction, expected):
+        if self.loss_name == "binary_cross_entropy":
+            epsilon = 1e-12
+            return -sum(
+                target * math.log(max(epsilon, min(1 - epsilon, actual)))
+                + (1 - target) * math.log(max(epsilon, min(1 - epsilon, 1 - actual)))
+                for actual, target in zip(prediction, expected)
+            ) / len(expected)
+        return sum((actual - target) ** 2 for actual, target in zip(prediction, expected)) / len(expected)
+
+    def _apply_gradients(self, gradients_w, gradients_b):
+        self._step += 1
+        beta1, beta2, epsilon = 0.9, 0.999, 1e-8
+        if not self._velocity_w:
+            def zeros_w():
+                return [[[0.0 for _ in row] for row in layer] for layer in self.weights]
+            def zeros_b():
+                return [[0.0 for _ in row] for row in self.biases]
+            self._velocity_w, self._moment_w, self._variance_w = zeros_w(), zeros_w(), zeros_w()
+            self._velocity_b, self._moment_b, self._variance_b = zeros_b(), zeros_b(), zeros_b()
+        for li, layer in enumerate(self.weights):
+            for ni, row in enumerate(layer):
+                for wi, _ in enumerate(row):
+                    grad = gradients_w[li][ni][wi]
+                    if self.optimizer == "sgd":
+                        update = grad
+                    elif self.optimizer == "momentum":
+                        value = 0.9 * self._velocity_w[li][ni][wi] + grad
+                        self._velocity_w[li][ni][wi] = value
+                        update = value
+                    else:
+                        m = beta1 * self._moment_w[li][ni][wi] + (1-beta1) * grad
+                        v = beta2 * self._variance_w[li][ni][wi] + (1-beta2) * grad * grad
+                        self._moment_w[li][ni][wi], self._variance_w[li][ni][wi] = m, v
+                        update = (m / (1-beta1**self._step)) / (math.sqrt(v / (1-beta2**self._step)) + epsilon)
+                    row[wi] -= self.learning_rate * update
+            for ni, bias in enumerate(self.biases[li]):
+                grad = gradients_b[li][ni]
+                if self.optimizer == "sgd":
+                    update = grad
+                elif self.optimizer == "momentum":
+                    value = 0.9 * self._velocity_b[li][ni] + grad
+                    self._velocity_b[li][ni] = value
+                    update = value
+                else:
+                    m = beta1 * self._moment_b[li][ni] + (1-beta1) * grad
+                    v = beta2 * self._variance_b[li][ni] + (1-beta2) * grad * grad
+                    self._moment_b[li][ni], self._variance_b[li][ni] = m, v
+                    update = (m / (1-beta1**self._step)) / (math.sqrt(v / (1-beta2**self._step)) + epsilon)
+                self.biases[li][ni] = bias - self.learning_rate * update
+
     def train_sample(self, inputs: Vector, targets: Vector) -> float:
         """Train on one sample and return its mean squared error."""
         if len(targets) != self.layer_sizes[-1]:
@@ -252,18 +323,23 @@ class NeuralNetwork:
         prediction = values[-1]
         expected = [float(value) for value in targets]
         output_count = len(expected)
-        loss = sum(
-            (actual - target) ** 2
-            for actual, target in zip(prediction, expected)
-        ) / output_count
+        if self.loss_name == "binary_cross_entropy":
+            if self.activations[-1] != "sigmoid":
+                raise ValueError("Binary cross-entropy requires a sigmoid output activation")
+            if any(value < 0 or value > 1 for value in expected):
+                raise ValueError("Binary cross-entropy targets must be between 0 and 1")
+        loss = self._loss(prediction, expected)
 
         deltas: list[list[float]] = [[] for _ in self.weights]
         last = len(self.weights) - 1
-        deltas[last] = [
-            (2.0 / output_count) * (actual - target)
-            * derivative(self.activations[last], z, actual)
-            for actual, target, z in zip(prediction, expected, z_values[last])
-        ]
+        if self.loss_name == "binary_cross_entropy":
+            deltas[last] = [(actual - target) / output_count for actual, target in zip(prediction, expected)]
+        else:
+            deltas[last] = [
+                (2.0 / output_count) * (actual - target)
+                * derivative(self.activations[last], z, actual)
+                for actual, target, z in zip(prediction, expected, z_values[last])
+            ]
 
         for layer_index in range(last - 1, -1, -1):
             next_weights = self.weights[layer_index + 1]
@@ -280,16 +356,13 @@ class NeuralNetwork:
                 )
             deltas[layer_index] = current_delta
 
-        # Apply updates only after all layer deltas have been calculated.
+        gradients_w = []
+        gradients_b = []
         for layer_index, layer_delta in enumerate(deltas):
             previous = values[layer_index]
-            for neuron_index, delta in enumerate(layer_delta):
-                for input_index, input_value in enumerate(previous):
-                    self.weights[layer_index][neuron_index][input_index] -= (
-                        self.learning_rate * delta * input_value
-                    )
-                self.biases[layer_index][neuron_index] -= self.learning_rate * delta
-
+            gradients_w.append([[delta * value for value in previous] for delta in layer_delta])
+            gradients_b.append(layer_delta[:])
+        self._apply_gradients(gradients_w, gradients_b)
         return loss
 
     def train(

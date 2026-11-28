@@ -49,6 +49,17 @@ class ServerApiTests(unittest.TestCase):
         self.assertIn("precision", result["metrics"])
         self.assertEqual(len(result["predictions"]), 4)
 
+    def test_large_custom_dataset_returns_held_out_metrics(self):
+        inputs = [[i / 19, (19 - i) / 19] for i in range(20)]
+        targets = [[1 if row[0] > 0.5 else 0] for row in inputs]
+        result = self.post_json("/api/train", {
+            "dataset": "custom", "custom_inputs": inputs, "custom_targets": targets,
+            "hidden_layers": [3], "epochs": 10, "batch_size": 4,
+        })
+        self.assertEqual(result["split_sizes"], {"train": 14, "validation": 3, "test": 3})
+        self.assertIsNotNone(result["evaluation"]["validation"])
+        self.assertIsNotNone(result["evaluation"]["test"])
+
     def test_optimizer_experiment_returns_three_comparisons(self):
         result = self.post_json("/api/experiment", {
             "dataset": "and", "hidden_layers": [3], "epochs": 10,

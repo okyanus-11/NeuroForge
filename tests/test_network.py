@@ -183,7 +183,7 @@ class NeuralNetworkTests(unittest.TestCase):
                                 learning_rate=0.03, optimizer="adam", residual=True, seed=13)
         history = network.train(XOR_INPUTS, XOR_TARGETS, epochs=100)
         self.assertTrue(all(value >= 0 for value in history))
-        self.assertTrue(network.forward_trace([0.2, 0.8])[1]["skip_connection"])
+        self.assertTrue(network.forward_trace([0.2, 0.8])[2]["skip_connection"])
         restored = NeuralNetwork.from_dict(network.to_dict())
         self.assertTrue(restored.residual)
         self.assertEqual(network.predict([0.2, 0.8]), restored.predict([0.2, 0.8]))

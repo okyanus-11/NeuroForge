@@ -6,7 +6,7 @@ NeuroForge is a learning-focused project for building, training, and visualizing
 
 ## Current status
 
-🚧 Early development — the first working browser laboratory is available.
+🚧 Active development — the browser laboratory now supports classification, regression, and small image-classification experiments.
 
 ### Features
 - Fully connected feed-forward neural networks implemented in pure Python.
@@ -58,7 +58,7 @@ python -m neuroforge.server
 
 Open **http://127.0.0.1:8000** in your browser.
 
-Saved datasets and models are stored locally in `data/library/` on the machine running the server. Use the **My saved work** panel to save, load, and delete them. They are not uploaded to a cloud service. The **Find a good learning rate** experiment tests 15 optimizer/rate combinations and ranks them by held-out F1 when a held-out partition exists.
+Saved datasets, models, and experiment records are stored locally in `data/library/` on the machine running the server. Use **My saved work** and **Experiment history** to save, load, inspect, and delete them. Each training run records its settings, metrics, learning curve, and trained model. They are not uploaded to a cloud service. The **Find a good learning rate** experiment tests 15 optimizer/rate combinations and ranks them by held-out F1 when a held-out partition exists.
 
 For custom datasets, select **Custom CSV dataset** and upload or paste a CSV with three columns: `x1,x2,target`. Include a header row if desired. Each target must be `0` or `1`, and the file can contain 2–2000 data rows. Datasets with at least 20 rows are split reproducibly into 70% training, 15% validation, and 15% test partitions. Tiny teaching datasets remain whole because splitting four examples would make evaluation meaningless.
 

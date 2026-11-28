@@ -204,7 +204,13 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 else:
                     evaluation[name] = None
             stride = max(1, len(history) // 250)
+            run = library.save_experiment("Binary · " + dataset_name, "binary",
+                {"dataset": dataset_name, "architecture": network.layer_sizes,
+                 "optimizer": optimizer, "learning_rate": learning_rate,
+                 "loss": loss_name, "epochs": epochs, "batch_size": batch_size, "l2": l2},
+                evaluation, history[::stride])
             self._json(200, {
+                "experiment_id": run["id"],
                 "dataset": dataset_name,
                 "architecture": network.layer_sizes,
                 "predictions": predictions,
@@ -376,7 +382,11 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                          "validation" if partitions["validation"][0] else "train")
             results.sort(key=lambda item: (-(item["metrics"][score_key]["f1"] if item["metrics"][score_key] else 0),
                                            item["final_loss"]))
-            self._json(200, {"results": results, "rates_tested": rates,
+            run = library.save_experiment("Optimizer and learning-rate sweep", "hyperparameter_sweep",
+                {"dataset": dataset_name, "architecture": [2, *hidden, 1],
+                 "epochs": epochs, "rates": rates, "optimizers": ["sgd", "momentum", "adam"]},
+                {"ranked_results": results, "score_partition": score_key})
+            self._json(200, {"experiment_id": run["id"], "results": results, "rates_tested": rates,
                              "optimizers_tested": 3, "score_partition": score_key})
         except (ValueError, TypeError, json.JSONDecodeError) as error:
             self._json(400, {"error": str(error)})
@@ -412,7 +422,12 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 part_x, part_y = partitions[name]
                 probs = [model.predict(row) for row in part_x]
                 evaluation[name] = multiclass_metrics(part_y, probs) if part_x else None
+            run = library.save_experiment("Multi-class experiment", "multiclass",
+                {"architecture": model.layer_sizes, "activation": model.activation,
+                 "epochs": epochs, "learning_rate": rate, "classes": class_labels},
+                evaluation, history[::max(1, len(history)//250)])
             self._json(200, {
+                "experiment_id": run["id"],
                 "model": model.to_dict(), "class_labels": class_labels,
                 "architecture": model.layer_sizes, "history": history[::max(1, len(history)//250)],
                 "loss": history[-1], "evaluation": evaluation,
@@ -477,7 +492,11 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 evaluation[name] = regression_metrics(
                     part_y, [model.predict(row) for row in part_x]) if part_x else None
             stride = max(1, len(history) // 250)
-            self._json(200, {"task": "regression", "model": model.to_dict(),
+            run = library.save_experiment("Regression experiment", "regression",
+                {"architecture": model.layer_sizes, "optimizer": optimizer,
+                 "epochs": epochs, "learning_rate": rate, "batch_size": batch_size, "l2": l2},
+                evaluation, history[::stride])
+            self._json(200, {"experiment_id": run["id"], "task": "regression", "model": model.to_dict(),
                 "architecture": model.layer_sizes, "history": history[::stride],
                 "loss": history[-1], "evaluation": evaluation,
                 "split_sizes": {name: len(partitions[name][0]) for name in partitions}})
@@ -495,6 +514,11 @@ class NeuroForgeHandler(BaseHTTPRequestHandler):
                 epochs=int(payload.get("epochs", 12)),
                 batch_size=int(payload.get("batch_size", 16)),
                 learning_rate=float(payload.get("learning_rate", 0.001)))
+            run = library.save_experiment("CNN image classification", "image_classification",
+                {"architecture": result["architecture"], "device": result["device"],
+                 "epochs": int(payload.get("epochs", 12)), "image_size": int(payload.get("image_size", 28)),
+                 "classes": result["model"]["classes"]}, result["evaluation"], result["history"])
+            result["experiment_id"] = run["id"]
             self._json(200, result)
         except RuntimeError as error:
             self._json(501, {"error": str(error)})

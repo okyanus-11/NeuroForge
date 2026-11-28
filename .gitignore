@@ -12,3 +12,6 @@ build/
 .DS_Store
 .vscode/
 .idea/
+
+# User-created local datasets and models
+data/library/*.json

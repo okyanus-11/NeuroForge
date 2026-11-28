@@ -33,6 +33,17 @@ class NeuralNetworkTests(unittest.TestCase):
         self.assertEqual(len(network.predict([0.0, 1.0])), 1)
         self.assertEqual(network.layer_sizes, [2, 5, 3, 1])
 
+    def test_forward_trace_exposes_weighted_sums_and_activations(self):
+        network = NeuralNetwork([2, 2, 1], seed=3)
+        trace = network.forward_trace([0.25, 0.75])
+
+        self.assertEqual([layer["kind"] for layer in trace], ["input", "hidden", "output"])
+        self.assertEqual(trace[0]["values"], [0.25, 0.75])
+        self.assertEqual(len(trace[1]["weighted_sums"]), 2)
+        self.assertEqual(len(trace[1]["values"]), 2)
+        self.assertEqual(len(trace[2]["weighted_sums"]), 1)
+        self.assertEqual(trace[2]["activation"], "sigmoid")
+
     def test_rejects_non_finite_learning_rate(self):
         with self.assertRaises(ValueError):
             NeuralNetwork([2, 1], learning_rate=float("nan"))

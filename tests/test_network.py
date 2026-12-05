@@ -194,3 +194,28 @@ class NeuralNetworkTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_single_sample_training_backpropagates_residual_skip_gradient(self):
+        trained = NeuralNetwork(
+            [2, 2, 2, 1],
+            activations=["tanh", "tanh", "sigmoid"],
+            learning_rate=0.1,
+            seed=17,
+            residual=True,
+        )
+        reference = NeuralNetwork(
+            [2, 2, 2, 1],
+            activations=["tanh", "tanh", "sigmoid"],
+            learning_rate=0.1,
+            seed=17,
+            residual=True,
+        )
+
+        _, gradients_w, gradients_b = reference._sample_gradients(
+            [0.25, 0.75], [1.0]
+        )
+        reference._apply_gradients(gradients_w, gradients_b)
+        trained.train_sample([0.25, 0.75], [1.0])
+
+        self.assertEqual(trained.weights, reference.weights)
+        self.assertEqual(trained.biases, reference.biases)

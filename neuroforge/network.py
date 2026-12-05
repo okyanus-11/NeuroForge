@@ -370,6 +370,12 @@ class NeuralNetwork:
                     next_weights[next_neuron][neuron_index] * next_delta[next_neuron]
                     for next_neuron in range(len(next_delta))
                 )
+                if (
+                    self.residual
+                    and layer_index + 1 < last
+                    and self.layer_sizes[layer_index + 1] == self.layer_sizes[layer_index + 2]
+                ):
+                    downstream += next_delta[neuron_index]
                 output = values[layer_index + 1][neuron_index]
                 current_delta.append(
                     downstream * derivative(self.activations[layer_index], z, output)
